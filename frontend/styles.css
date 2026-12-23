@@ -22,13 +22,13 @@
   --rh-red-hover: #F43F5E;
   --rh-red-glow: rgba(225, 29, 72, 0.22);
 
-  /* Obsidian Velvet Surfaces */
-  --bg-primary: #09090B;
-  --bg-secondary: #0E0E12;
-  --bg-card: #121217;
-  --bg-card-hover: #18181F;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-highlight: rgba(212, 175, 55, 0.38);
+  /* Refined Grey-Gradient & Charcoal Surfaces */
+  --bg-primary: #1A1B1F;
+  --bg-secondary: #1E2026;
+  --bg-card: rgba(22, 24, 29, 0.88);
+  --bg-card-hover: rgba(30, 33, 40, 0.94);
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-highlight: rgba(212, 175, 55, 0.42);
 
   /* Typography */
   --text-primary: #FAFAFA;
@@ -42,14 +42,13 @@
 }
 
 html {
-  background-color: var(--bg-primary);
+  background-color: #18191D;
 }
 
 body {
-  background-color: var(--bg-primary) !important;
+  background-color: #18191D !important;
   background-image:
-    radial-gradient(ellipse 85% 42% at 50% -12%, rgba(212, 175, 55, 0.09), transparent 68%),
-    radial-gradient(ellipse 55% 30% at 92% 10%, rgba(255, 255, 255, 0.025), transparent 65%) !important;
+    linear-gradient(160deg, #16171B 0%, #2B2E35 50%, #585D68 100%) !important;
   background-attachment: fixed;
   color: var(--text-primary);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -102,12 +101,18 @@ code, kbd, samp, pre, .font-mono, .font-mono-num {
 .bg-\[\#080B10\],
 .bg-\[\#0b0e14\],
 .bg-\[\#0a0d14\] {
-  background-color: var(--bg-primary) !important;
+  background-color: #18191D !important;
+}
+
+body.bg-\[\#080B10\],
+body.bg-\[\#0b0e14\] {
+  background-color: #18191D !important;
+  background-image: linear-gradient(160deg, #16171B 0%, #2B2E35 50%, #585D68 100%) !important;
 }
 
 .bg-\[\#080B10\]\/85,
 .bg-\[\#080B10\]\/90 {
-  background-color: rgba(9, 9, 11, 0.82) !important;
+  background-color: rgba(24, 25, 29, 0.84) !important;
   backdrop-filter: blur(20px) saturate(140%) !important;
   -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
 }
