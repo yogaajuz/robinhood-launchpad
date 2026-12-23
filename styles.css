@@ -1,32 +1,39 @@
-/* Robinhood Chain Launchpad - Robinhood Cyber-Clean Design System */
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap');
+/* ==========================================================================
+   Robin Pump — "Elegance" Design System (Obsidian & Champagne Gold)
+   Refined Institutional DeFi & Luxury Dark Editorial Aesthetic
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 :root {
-  /* Robinhood Signature Palette */
-  --rh-green: #00C805;
-  --rh-green-hover: #00E506;
-  --rh-green-glow: rgba(0, 200, 5, 0.28);
-  --rh-green-dark: #008f04;
-  --rh-red: #FF3B57;
-  --rh-red-hover: #FF1F3D;
-  --rh-red-glow: rgba(255, 59, 87, 0.28);
-  
-  /* Cyber-Clean Obsidian Surfaces */
-  --bg-primary: #080B10;
-  --bg-secondary: #0E131E;
-  --bg-card: #121722;
-  --bg-card-hover: #161D2B;
-  --border-subtle: #1E2638;
-  --border-highlight: rgba(0, 200, 5, 0.35);
+  /* Champagne Gold Primary Accent */
+  --elegance-gold: #D4AF37;
+  --elegance-gold-light: #E8CA68;
+  --elegance-gold-hover: #E5C158;
+  --elegance-gold-soft: rgba(212, 175, 55, 0.14);
+  --elegance-gold-border: rgba(212, 175, 55, 0.34);
+  --elegance-gold-glow: rgba(212, 175, 55, 0.22);
+
+  /* Semantic Trading Accents (Refined, Understated) */
+  --rh-green: #D4AF37;
+  --rh-green-hover: #E5C158;
+  --rh-green-glow: rgba(212, 175, 55, 0.22);
+  --rh-green-dark: #9E7E1E;
+  --rh-red: #E11D48;
+  --rh-red-hover: #F43F5E;
+  --rh-red-glow: rgba(225, 29, 72, 0.22);
+
+  /* Obsidian Velvet Surfaces */
+  --bg-primary: #09090B;
+  --bg-secondary: #0E0E12;
+  --bg-card: #121217;
+  --bg-card-hover: #18181F;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-highlight: rgba(212, 175, 55, 0.38);
 
   /* Typography */
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
-  --text-muted: #64748B;
-
-  /* Protocol Accents */
-  --accent-purple: #A855F7;
-  --accent-cyan: #38BDF8;
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
 }
 
 * {
@@ -34,13 +41,29 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
+html {
   background-color: var(--bg-primary);
+}
+
+body {
+  background-color: var(--bg-primary) !important;
+  background-image:
+    radial-gradient(ellipse 85% 42% at 50% -12%, rgba(212, 175, 55, 0.09), transparent 68%),
+    radial-gradient(ellipse 55% 30% at 92% 10%, rgba(255, 255, 255, 0.025), transparent 65%) !important;
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  letter-spacing: -0.01em;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Luxury Editorial Display Accent for Main Brand & Section Headings */
+header h1,
+.elegance-serif {
+  font-family: 'Playfair Display', Georgia, 'Times New Roman', serif !important;
+  letter-spacing: 0.01em;
 }
 
 /* Tabular Numerals for Financial Data & Addresses */
@@ -49,7 +72,13 @@ code, kbd, samp, pre, .font-mono, .font-mono-num {
   font-feature-settings: "tnum" 1, "zero" 1;
 }
 
-/* Custom Sleek Scrollbars */
+/* Selection Highlight */
+::selection {
+  background: var(--elegance-gold);
+  color: #09090B;
+}
+
+/* Custom Hairline Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -58,63 +87,189 @@ code, kbd, samp, pre, .font-mono, .font-mono-num {
   background: var(--bg-primary);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1E2638;
-  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #2D3952;
+  background: rgba(212, 175, 55, 0.45);
 }
 
-/* Neon & Glass Accents */
+/* ==========================================================================
+   Elegance Theme Overrides — Seamless Transformation Across All Components
+   ========================================================================== */
+
+/* 1. Surfaces & Elevated Glass Cards */
+.bg-\[\#080B10\],
+.bg-\[\#0b0e14\],
+.bg-\[\#0a0d14\] {
+  background-color: var(--bg-primary) !important;
+}
+
+.bg-\[\#080B10\]\/85,
+.bg-\[\#080B10\]\/90 {
+  background-color: rgba(9, 9, 11, 0.82) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+}
+
+.bg-\[\#0E131E\],
+.bg-\[\#0e131d\] {
+  background-color: var(--bg-secondary) !important;
+}
+
+.bg-\[\#121722\],
+.bg-\[\#121721\],
+.bg-\[\#181f2c\] {
+  background-color: var(--bg-card) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+}
+
+.bg-\[\#121721\]\/95 {
+  background-color: rgba(14, 14, 18, 0.94) !important;
+  backdrop-filter: blur(18px) !important;
+}
+
+.hover\:bg-\[\#161D2B\]:hover,
+.hover\:bg-\[\#181f2c\]:hover,
+.hover\:bg-\[\#1f293d\]:hover,
+.hover\:bg-\[\#222b3d\]:hover {
+  background-color: var(--bg-card-hover) !important;
+}
+
+/* Subtle Obsidian Gradients (Stats Cards & KOTH Banner) */
+.from-\[\#121722\] {
+  --tw-gradient-from: #14141A var(--tw-gradient-from-position) !important;
+}
+.to-\[\#0E131E\] {
+  --tw-gradient-to: #0C0C10 var(--tw-gradient-to-position) !important;
+}
+.from-\[\#181f2c\] {
+  --tw-gradient-from: #15151C var(--tw-gradient-from-position) !important;
+}
+.via-\[\#1b263b\] {
+  --tw-gradient-via: #1B1914 var(--tw-gradient-via-position) !important;
+}
+.to-\[\#181f2c\] {
+  --tw-gradient-to: #111116 var(--tw-gradient-to-position) !important;
+}
+
+/* 2. Refined Hairline Borders */
+.border-\[\#1E2638\],
+.border-gray-800,
+.border-gray-800\/80 {
+  border-color: var(--border-subtle) !important;
+}
+
+.border-gray-700 {
+  border-color: rgba(255, 255, 255, 0.13) !important;
+}
+
+/* 3. Champagne Gold Primary Accents (Replaces Harsh Neon Green) */
+.bg-\[\#00C805\] {
+  background: linear-gradient(135deg, #E5C158 0%, #D4AF37 52%, #B89028 100%) !important;
+  color: #09090B !important;
+  box-shadow: 0 6px 20px -4px rgba(212, 175, 55, 0.35), 0 1px 0 rgba(255, 255, 255, 0.35) inset !important;
+}
+
+.hover\:bg-\[\#00E506\]:hover,
+.hover\:bg-\[\#00e700\]:hover,
+.hover\:bg-\[\#10b981\]:hover {
+  background: linear-gradient(135deg, #F0D27A 0%, #E5C158 52%, #C9A032 100%) !important;
+  box-shadow: 0 8px 26px -4px rgba(212, 175, 55, 0.48), 0 1px 0 rgba(255, 255, 255, 0.45) inset !important;
+}
+
+.text-\[\#00C805\],
+.hover\:text-\[\#00C805\]:hover,
+.group:hover .group-hover\:text-\[\#00C805\] {
+  color: var(--elegance-gold-light) !important;
+}
+
+.bg-\[\#00C805\]\/10,
+.bg-\[\#00C805\]\/15,
+.bg-\[\#00C805\]\/20 {
+  background-color: var(--elegance-gold-soft) !important;
+}
+
+.border-\[\#00C805\],
+.border-\[\#00C805\]\/20,
+.border-\[\#00C805\]\/30,
+.border-\[\#00C805\]\/40,
+.hover\:border-\[\#00C805\]\/40:hover,
+.hover\:border-\[\#00C805\]\/50:hover,
+.hover\:border-\[\#00C805\]\/60:hover,
+.group:hover .group-hover\:border-\[\#00C805\]\/60 {
+  border-color: var(--elegance-gold-border) !important;
+}
+
+.shadow-\[\#00C805\]\/20,
+.shadow-\[\#00C805\]\/25,
+.shadow-\[\#00C805\]\/30 {
+  --tw-shadow-color: rgba(212, 175, 55, 0.28) !important;
+}
+
+/* 4. Refined Typography Tone (Warm Zinc instead of Cold Slate) */
+.text-gray-400 {
+  color: #A1A1AA !important;
+}
+.text-gray-500 {
+  color: #71717A !important;
+}
+
+/* 5. Header & Sticky Bar Polish */
+header {
+  border-bottom-color: rgba(212, 175, 55, 0.14) !important;
+}
+
+/* 6. Inputs & Focus Rings */
+input:focus, select:focus, textarea:focus {
+  outline: none !important;
+  border-color: var(--elegance-gold) !important;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.18) !important;
+}
+
+/* 7. Utility Classes */
 .rh-glow {
-  box-shadow: 0 0 20px var(--rh-green-glow);
+  box-shadow: 0 0 24px var(--elegance-gold-glow);
 }
 .rh-glow-red {
   box-shadow: 0 0 20px var(--rh-red-glow);
 }
 .rh-border-glow:focus {
-  border-color: var(--rh-green) !important;
-  box-shadow: 0 0 0 2px var(--rh-green-glow);
+  border-color: var(--elegance-gold) !important;
+  box-shadow: 0 0 0 2px var(--elegance-gold-glow);
   outline: none;
 }
 
 .glass-panel {
-  background: rgba(18, 23, 34, 0.88);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(18, 18, 23, 0.84);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   border: 1px solid var(--border-subtle);
 }
 
-/* Card Utility */
 .card-clean {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 1.15rem;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .card-clean:hover {
   background-color: var(--bg-card-hover);
   border-color: var(--border-highlight);
-  box-shadow: 0 10px 25px -5px rgba(0, 200, 5, 0.08);
+  box-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(212, 175, 55, 0.14);
 }
 
-/* Smooth Input Focus */
-input:focus, select:focus, textarea:focus {
-  outline: none !important;
-  border-color: var(--rh-green) !important;
-}
-
-/* Animation utilities */
+/* Animations */
 @keyframes pulse-subtle {
   0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.85; transform: scale(1.02); }
+  50% { opacity: 0.88; transform: scale(1.015); }
 }
 .animate-pulse-subtle {
-  animation: pulse-subtle 3s infinite ease-in-out;
+  animation: pulse-subtle 3.2s infinite ease-in-out;
 }
 
 @keyframes flash-green {
-  0% { background-color: rgba(0, 200, 5, 0.35); }
+  0% { background-color: rgba(212, 175, 55, 0.28); }
   100% { background-color: transparent; }
 }
 .trade-flash-buy {
@@ -122,7 +277,7 @@ input:focus, select:focus, textarea:focus {
 }
 
 @keyframes flash-red {
-  0% { background-color: rgba(255, 59, 87, 0.35); }
+  0% { background-color: rgba(225, 29, 72, 0.28); }
   100% { background-color: transparent; }
 }
 .trade-flash-sell {
@@ -133,18 +288,18 @@ input:focus, select:focus, textarea:focus {
 .mobile-view-container {
   max-width: 440px;
   margin: 0 auto;
-  border: 8px solid #1E2638;
+  border: 8px solid #1C1C24;
   border-radius: 40px;
-  box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.88);
   overflow: hidden;
   height: 860px;
   display: flex;
   flex-direction: column;
 }
 
-/* Progress bar fill gradient */
+/* Progress bar fill gradient — Brushed Champagne Gold */
 .progress-fill {
-  background: linear-gradient(90deg, #00C805 0%, #10B981 100%);
-  box-shadow: 0 0 12px rgba(0, 200, 5, 0.45);
-  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  background: linear-gradient(90deg, #B89028 0%, #D4AF37 50%, #F0D27A 100%) !important;
+  box-shadow: 0 0 14px rgba(212, 175, 55, 0.42) !important;
+  transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
