@@ -277,14 +277,6 @@ function toggleChainDropdown(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('chainDropdownMenu');
   if (!menu) return;
-  document.querySelectorAll('.native-symbol-text').forEach((el) => {
-    el.innerText = sym;
-  });
-
-  if (typeof setSwapMode === 'function') {
-    setSwapMode(typeof swapMode !== 'undefined' ? swapMode : 'buy');
-  }
-
   renderChainSelector();
   menu.classList.toggle('hidden');
 }
