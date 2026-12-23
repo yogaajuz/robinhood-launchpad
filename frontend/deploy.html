@@ -26,13 +26,27 @@
         </div>
         <div>
           <h1 class="text-xl font-bold text-white flex items-center gap-2 group-hover:text-[#00C805] transition-colors">
-            Mainnet Contract Deployer
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#00C805]/20 text-[#00C805]">Chain 4663</span>
+            Multichain Contract Deployer
+            <span id="deployChainBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#00C805]/20 text-[#00C805]">Chain 4663</span>
           </h1>
-          <p class="text-xs text-gray-400">Robinhood Chain (Arbitrum Orbit L2) • Native ETH Gas</p>
+          <p id="deployChainSubtitle" class="text-xs text-gray-400">Robinhood Chain • Native ETH Gas</p>
         </div>
       </a>
       <a href="/" class="text-xs text-gray-400 hover:text-white transition">← Back to App</a>
+    </div>
+
+    <!-- Target Chain Selector -->
+    <div class="bg-[#181f2c] border border-gray-800 rounded-2xl p-4 mb-5">
+      <label for="targetChainSelect" class="block text-xs font-semibold text-gray-300 mb-2">TARGET DEPLOYMENT NETWORK</label>
+      <select id="targetChainSelect" onchange="onTargetChainChange(this.value)" class="w-full bg-[#0b0e14] border border-gray-700 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-[#00C805] cursor-pointer">
+        <option value="4663">🪶 Robinhood Chain Mainnet (Chain ID 4663 • ETH)</option>
+        <option value="8453">🔵 Base Mainnet (Chain ID 8453 • ETH)</option>
+        <option value="42161">🔷 Arbitrum One (Chain ID 42161 • ETH)</option>
+        <option value="56">🟡 BNB Smart Chain (Chain ID 56 • BNB)</option>
+        <option value="1">💎 Ethereum Mainnet (Chain ID 1 • ETH)</option>
+        <option value="137">🟣 Polygon Mainnet (Chain ID 137 • POL)</option>
+        <option value="999">⚡ HyperEVM Mainnet (Chain ID 999 • HYPE)</option>
+      </select>
     </div>
 
     <!-- Network & Wallet Info Box -->
@@ -47,8 +61,8 @@
           <button id="connectWalletBtn" onclick="connectWallet()" class="px-5 py-2.5 rounded-xl bg-[#00C805] hover:bg-[#00e700] text-black font-bold text-sm transition shadow-lg shadow-[#00C805]/20 cursor-pointer">
             Connect Wallet
           </button>
-          <button id="switchNetworkBtn" onclick="switchToRobinhoodMainnet()" class="hidden px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition cursor-pointer">
-            Switch to Mainnet (4663)
+          <button id="switchNetworkBtn" onclick="switchToSelectedChain()" class="hidden px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs transition cursor-pointer">
+            Switch Network
           </button>
         </div>
       </div>
@@ -57,9 +71,9 @@
     <!-- Configuration Parameters -->
     <div class="space-y-4 mb-6">
       <div>
-        <label class="block text-xs font-semibold text-gray-300 mb-1">Uniswap v4 PoolManager (Robinhood Mainnet)</label>
+        <label id="poolManagerLabel" class="block text-xs font-semibold text-gray-300 mb-1">Uniswap v4 PoolManager</label>
         <input id="poolManagerInput" value="0x8366a39cc670b4001a1121b8f6a443a643e40951" class="w-full bg-[#181f2c] border border-gray-700 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-[#00C805]">
-        <span class="text-[10px] text-gray-500">Official verified Singleton PoolManager on Robinhood Chain Mainnet</span>
+        <span id="poolManagerHint" class="text-[10px] text-gray-500">Official verified Singleton PoolManager on selected network</span>
       </div>
 
       <div>
@@ -69,9 +83,9 @@
       </div>
 
       <div>
-        <label class="block text-xs font-semibold text-gray-300 mb-1">Upfront Token Creation Fee (ETH)</label>
+        <label id="creationFeeLabel" class="block text-xs font-semibold text-gray-300 mb-1">Upfront Token Creation Fee (ETH)</label>
         <input id="creationFeeInput" value="0.005" step="0.001" type="number" class="w-full bg-[#181f2c] border border-gray-700 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white focus:outline-none focus:border-[#00C805]">
-        <span class="text-[10px] text-gray-500">Upfront fee paid in native ETH to the protocol fee recipient when anyone launches a token</span>
+        <span class="text-[10px] text-gray-500">Upfront fee paid in native gas token to the protocol fee recipient when anyone launches a token</span>
       </div>
 
       <div class="p-3.5 bg-[#181f2c]/50 border border-gray-800 rounded-xl text-xs space-y-1.5 text-gray-300">
@@ -164,19 +178,131 @@
       </div>
       <div class="mt-4 pt-3 border-t border-gray-800 flex justify-between items-center">
         <span class="text-[11px] text-gray-400">Addresses automatically saved to server!</span>
-        <a href="/" class="px-4 py-2 rounded-xl bg-[#00C805] hover:bg-[#00e700] text-black font-bold text-xs transition">Open Launchpad</a>
+        <a id="openLaunchpadBackLink" href="/" class="px-4 py-2 rounded-xl bg-[#00C805] hover:bg-[#00e700] text-black font-bold text-xs transition">Open Launchpad</a>
       </div>
     </div>
   </div>
 
   <script>
-    const RH_MAINNET = {
-      chainId: '0x1237', // 4663 in hex
-      chainName: 'Robinhood Chain Mainnet',
-      nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-      rpcUrls: ['https://robinhood-rpc.publicnode.com', 'https://rpc-robinhood.blockmachine.io'],
-      blockExplorerUrls: ['https://robinhoodchain.blockscout.com']
+    const DEPLOY_CHAINS = {
+      4663: {
+        id: 4663,
+        chainId: '0x1237',
+        chainName: 'Robinhood Chain Mainnet',
+        nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+        rpcUrls: ['https://robinhood-rpc.publicnode.com', 'https://rpc-robinhood.blockmachine.io'],
+        blockExplorerUrls: ['https://robinhoodchain.blockscout.com'],
+        poolManager: '0x8366a39cc670b4001a1121b8f6a443a643e40951',
+        defaultFee: '0.005'
+      },
+      8453: {
+        id: 8453,
+        chainId: '0x2105',
+        chainName: 'Base',
+        nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+        rpcUrls: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
+        blockExplorerUrls: ['https://basescan.org'],
+        poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b',
+        defaultFee: '0.005'
+      },
+      42161: {
+        id: 42161,
+        chainId: '0xa4b1',
+        chainName: 'Arbitrum One',
+        nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+        rpcUrls: ['https://arb1.arbitrum.io/rpc', 'https://arbitrum-one-rpc.publicnode.com'],
+        blockExplorerUrls: ['https://arbiscan.io'],
+        poolManager: '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32',
+        defaultFee: '0.005'
+      },
+      56: {
+        id: 56,
+        chainId: '0x38',
+        chainName: 'BNB Smart Chain',
+        nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+        rpcUrls: ['https://bsc-dataseed.binance.org', 'https://bsc-rpc.publicnode.com'],
+        blockExplorerUrls: ['https://bscscan.com'],
+        poolManager: '0x28e2Ea090877bF75740558f6BFB36A5ffeE9e9dF',
+        defaultFee: '0.02'
+      },
+      1: {
+        id: 1,
+        chainId: '0x1',
+        chainName: 'Ethereum Mainnet',
+        nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+        rpcUrls: ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com'],
+        blockExplorerUrls: ['https://etherscan.io'],
+        poolManager: '0x000000000004444c5dc75cB358380D2e3dE08A90',
+        defaultFee: '0.005'
+      },
+      137: {
+        id: 137,
+        chainId: '0x89',
+        chainName: 'Polygon',
+        nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+        rpcUrls: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com'],
+        blockExplorerUrls: ['https://polygonscan.com'],
+        poolManager: '0x67366782805870060151383F4BbFF9daB53e5cD6',
+        defaultFee: '5'
+      },
+      999: {
+        id: 999,
+        chainId: '0x3e7',
+        chainName: 'HyperEVM',
+        nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 },
+        rpcUrls: ['https://rpc.hyperliquid.xyz/evm'],
+        blockExplorerUrls: ['https://hyperevmscan.io'],
+        poolManager: '',
+        defaultFee: '0.2'
+      }
     };
+
+    const initialParamChain = Number(new URLSearchParams(window.location.search).get('chain'));
+    let selectedChainId = DEPLOY_CHAINS[initialParamChain] ? initialParamChain : 4663;
+    let ACTIVE_DEPLOY_CHAIN = DEPLOY_CHAINS[selectedChainId];
+
+    function saveLocalChainOverride(chainId, data) {
+      try {
+        const key = 'robinpump_chain_contract_overrides';
+        const existing = JSON.parse(localStorage.getItem(key) || '{}');
+        existing[chainId] = { ...(existing[chainId] || {}), ...data };
+        localStorage.setItem(key, JSON.stringify(existing));
+        localStorage.setItem('robinpump_active_chain_id', String(chainId));
+      } catch (e) {}
+    }
+
+    function applySelectedChainUI() {
+      ACTIVE_DEPLOY_CHAIN = DEPLOY_CHAINS[selectedChainId] || DEPLOY_CHAINS[4663];
+      const sym = ACTIVE_DEPLOY_CHAIN.nativeCurrency.symbol;
+      const sel = document.getElementById('targetChainSelect');
+      if (sel) sel.value = String(ACTIVE_DEPLOY_CHAIN.id);
+      const badge = document.getElementById('deployChainBadge');
+      if (badge) badge.innerText = `Chain ${ACTIVE_DEPLOY_CHAIN.id}`;
+      const sub = document.getElementById('deployChainSubtitle');
+      if (sub) sub.innerText = `${ACTIVE_DEPLOY_CHAIN.chainName} • Native ${sym} Gas`;
+      const pmLabel = document.getElementById('poolManagerLabel');
+      if (pmLabel) pmLabel.innerText = `Uniswap v4 PoolManager (${ACTIVE_DEPLOY_CHAIN.chainName})`;
+      const pmInput = document.getElementById('poolManagerInput');
+      if (pmInput) pmInput.value = ACTIVE_DEPLOY_CHAIN.poolManager || '';
+      const feeLabel = document.getElementById('creationFeeLabel');
+      if (feeLabel) feeLabel.innerText = `Upfront Token Creation Fee (${sym})`;
+      const feeInput = document.getElementById('creationFeeInput');
+      if (feeInput) feeInput.value = ACTIVE_DEPLOY_CHAIN.defaultFee || '0.005';
+      const swBtn = document.getElementById('switchNetworkBtn');
+      if (swBtn) swBtn.innerText = `Switch to ${ACTIVE_DEPLOY_CHAIN.chainName} (${ACTIVE_DEPLOY_CHAIN.id})`;
+      const backLink = document.getElementById('openLaunchpadBackLink');
+      if (backLink) backLink.href = `/?chain=${ACTIVE_DEPLOY_CHAIN.id}`;
+    }
+
+    function onTargetChainChange(val) {
+      selectedChainId = Number(val) || 4663;
+      applySelectedChainUI();
+      if (provider && userAddress) {
+        connectWallet();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', applySelectedChainUI);
 
     let provider = null;
     let signer = null;
@@ -199,13 +325,13 @@
         document.getElementById("feeRecipientInput").value = userAddress;
 
         const balance = await provider.getBalance(userAddress);
-        document.getElementById("walletBalance").innerText = `Balance: ${ethers.formatEther(balance)} ETH`;
+        document.getElementById("walletBalance").innerText = `Balance: ${ethers.formatEther(balance)} ${ACTIVE_DEPLOY_CHAIN.nativeCurrency.symbol}`;
 
         const network = await provider.getNetwork();
-        if (Number(network.chainId) !== 4663) {
+        if (Number(network.chainId) !== ACTIVE_DEPLOY_CHAIN.id) {
           document.getElementById("switchNetworkBtn").classList.remove("hidden");
           document.getElementById("connectWalletBtn").classList.add("hidden");
-          addLog("⚠️ Connected to wrong network. Please switch to Robinhood Chain Mainnet (Chain ID 4663).", "text-yellow-400");
+          addLog(`⚠️ Connected to wrong network (Chain ${network.chainId}). Please switch to ${ACTIVE_DEPLOY_CHAIN.chainName} (Chain ID ${ACTIVE_DEPLOY_CHAIN.id}).`, "text-yellow-400");
         } else {
           enableDeploy();
         }
@@ -214,23 +340,29 @@
       }
     }
 
-    async function switchToRobinhoodMainnet() {
+    async function switchToSelectedChain() {
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
-          params: [{ chainId: RH_MAINNET.chainId }],
+          params: [{ chainId: ACTIVE_DEPLOY_CHAIN.chainId }],
         });
-        location.reload();
+        await connectWallet();
       } catch (switchError) {
         if (switchError.code === 4902) {
           try {
             await window.ethereum.request({
               method: 'wallet_addEthereumChain',
-              params: [RH_MAINNET],
+              params: [{
+                chainId: ACTIVE_DEPLOY_CHAIN.chainId,
+                chainName: ACTIVE_DEPLOY_CHAIN.chainName,
+                nativeCurrency: ACTIVE_DEPLOY_CHAIN.nativeCurrency,
+                rpcUrls: ACTIVE_DEPLOY_CHAIN.rpcUrls,
+                blockExplorerUrls: ACTIVE_DEPLOY_CHAIN.blockExplorerUrls
+              }],
             });
-            location.reload();
+            await connectWallet();
           } catch (addError) {
-            alert("Could not add Robinhood Chain: " + addError.message);
+            alert(`Could not add ${ACTIVE_DEPLOY_CHAIN.chainName}: ` + addError.message);
           }
         }
       }
@@ -407,14 +539,15 @@
         addLog(`🎉 RobinhoodBondingCurveHook deployed at: ${hookAddress}`, "text-[#00C805] font-bold");
         addLog("✅ Bitget Swap and DEX aggregators can now quote & swap launchpad tokens out-of-the-box!", "text-cyan-300 font-bold");
 
-        // Save to backend
+        // Save to backend & localStorage
+        saveLocalChainOverride(ACTIVE_DEPLOY_CHAIN.id, { hookAddress });
         try {
           await fetch('/api/config/contracts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ hookAddress, chainId: 4663 })
+            body: JSON.stringify({ hookAddress, chainId: ACTIVE_DEPLOY_CHAIN.id })
           });
-          addLog("✅ Hook configuration saved to server .env", "text-blue-400");
+          addLog(`✅ Hook configuration saved for ${ACTIVE_DEPLOY_CHAIN.chainName} (Chain ${ACTIVE_DEPLOY_CHAIN.id})`, "text-blue-400");
         } catch (e) {}
 
         // Show Results
@@ -423,7 +556,7 @@
         const hookLinkEl = document.getElementById("hookLink");
         if (hookLinkEl) {
           hookLinkEl.innerText = hookAddress;
-          hookLinkEl.href = `https://robinhoodchain.blockscout.com/address/${hookAddress}`;
+          hookLinkEl.href = `${ACTIVE_DEPLOY_CHAIN.blockExplorerUrls[0]}/address/${hookAddress}`;
         }
 
         hookBtn.innerText = "✅ Hook Deployed Successfully!";
@@ -510,26 +643,29 @@
         const factoryAddress = await factoryContract.getAddress();
         addLog(`✅ Robinhood Token Factory deployed at: ${factoryAddress}`, "text-[#00C805] font-bold");
 
-        // Notify server
+        // Notify server & save locally for instant multichain use
+        saveLocalChainOverride(ACTIVE_DEPLOY_CHAIN.id, { factoryAddress, routerAddress });
         try {
           await fetch('/api/config/contracts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ factoryAddress, routerAddress, chainId: 4663 })
+            body: JSON.stringify({ factoryAddress, routerAddress, chainId: ACTIVE_DEPLOY_CHAIN.id })
           });
-          addLog("✅ Configuration saved to backend and database.", "text-blue-400");
+          addLog(`✅ Configuration saved for ${ACTIVE_DEPLOY_CHAIN.chainName} (Chain ${ACTIVE_DEPLOY_CHAIN.id}).`, "text-blue-400");
         } catch (e) {
           console.warn("Could not save to backend:", e);
         }
 
         // Show Results
         document.getElementById("resultsBox").classList.remove("hidden");
+        document.getElementById("routerResultRow").classList.remove("hidden");
+        document.getElementById("factoryResultRow").classList.remove("hidden");
         document.getElementById("routerLink").innerText = routerAddress;
-        document.getElementById("routerLink").href = `https://robinhoodchain.blockscout.com/address/${routerAddress}`;
+        document.getElementById("routerLink").href = `${ACTIVE_DEPLOY_CHAIN.blockExplorerUrls[0]}/address/${routerAddress}`;
         document.getElementById("factoryLink").innerText = factoryAddress;
-        document.getElementById("factoryLink").href = `https://robinhoodchain.blockscout.com/address/${factoryAddress}`;
+        document.getElementById("factoryLink").href = `${ACTIVE_DEPLOY_CHAIN.blockExplorerUrls[0]}/address/${factoryAddress}`;
 
-        deployBtn.innerText = "✅ Deployed to Mainnet";
+        deployBtn.innerText = `✅ Deployed to ${ACTIVE_DEPLOY_CHAIN.chainName}`;
         deployBtn.className = "w-full py-3.5 rounded-2xl bg-gray-800 text-gray-400 font-bold text-sm";
       } catch (err) {
         console.error(err);

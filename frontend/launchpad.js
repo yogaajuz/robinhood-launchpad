@@ -1,33 +1,463 @@
 /**
- * Robinhood Chain Launchpad - Application Core
- * Arbitrum Orbit L2 (Chain ID 4663 - Robinhood Chain Mainnet)
- * 2.0 ETH Bonding Curve with Uniswap v4 LP Migration, Real Web3 Wallet & Cloud Sync
+ * Robin Pump - Multichain Fair Launchpad Core
+ * Supports Robinhood Chain (4663), Base (8453), Arbitrum One (42161),
+ * BNB Smart Chain (56), Ethereum (1), Polygon (137), and HyperEVM (999)
  */
 
-const RH_MAINNET_CONFIG = {
-  chainId: '0x1237', // 4663 in hex
-  chainName: 'Robinhood Chain',
-  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-  rpcUrls: ['https://robinhood-rpc.publicnode.com', 'https://rpc-robinhood.blockmachine.io', 'https://rpc-robinhood.globalstake.io'],
-  blockExplorerUrls: ['https://robinhoodchain.blockscout.com']
+const CHAIN_STORAGE_KEY = 'robinpump_active_chain_id';
+const CHAIN_OVERRIDES_STORAGE_KEY = 'robinpump_chain_contract_overrides';
+
+const SUPPORTED_CHAINS = {
+  4663: {
+    id: 4663,
+    chainId: '0x1237',
+    chainName: 'Robinhood Chain',
+    shortName: 'Robinhood',
+    icon: '🪶',
+    color: '#00C805',
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    nativePriceUsd: 4200,
+    rpcUrls: ['https://robinhood-rpc.publicnode.com', 'https://rpc-robinhood.blockmachine.io', 'https://rpc-robinhood.globalstake.io'],
+    blockExplorerUrls: ['https://robinhoodchain.blockscout.com'],
+    explorerName: 'Blockscout',
+    factoryAddress: '0xD7d41a4E8EA876078227697c1C973fE92a8BCBBa',
+    routerAddress: '0x00c5fc8CD66B9b0D9C021D2329AEAB05b9aEfB10',
+    poolManagerAddress: '0x8366a39cc670b4001a1121b8f6a443a643e40951',
+    hookAddress: '0x3Cb4Cf03EDc87eCF5B74725d8981e110dF67c382',
+    bitgetChainKey: '4663',
+    defaultCreationFee: '0.005'
+  },
+  8453: {
+    id: 8453,
+    chainId: '0x2105',
+    chainName: 'Base',
+    shortName: 'Base',
+    icon: '🔵',
+    color: '#0052FF',
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    nativePriceUsd: 3200,
+    rpcUrls: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
+    blockExplorerUrls: ['https://basescan.org'],
+    explorerName: 'BaseScan',
+    factoryAddress: '',
+    routerAddress: '',
+    poolManagerAddress: '0x498581fF718922c3f8e6A244956aF099B2652b2b',
+    hookAddress: '',
+    bitgetChainKey: 'base',
+    defaultCreationFee: '0.005'
+  },
+  42161: {
+    id: 42161,
+    chainId: '0xa4b1',
+    chainName: 'Arbitrum One',
+    shortName: 'Arbitrum',
+    icon: '🔷',
+    color: '#28A0F0',
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    nativePriceUsd: 3200,
+    rpcUrls: ['https://arb1.arbitrum.io/rpc', 'https://arbitrum-one-rpc.publicnode.com'],
+    blockExplorerUrls: ['https://arbiscan.io'],
+    explorerName: 'Arbiscan',
+    factoryAddress: '',
+    routerAddress: '',
+    poolManagerAddress: '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32',
+    hookAddress: '',
+    bitgetChainKey: 'arbitrum',
+    defaultCreationFee: '0.005'
+  },
+  56: {
+    id: 56,
+    chainId: '0x38',
+    chainName: 'BNB Smart Chain',
+    shortName: 'BSC',
+    icon: '🟡',
+    color: '#F0B90B',
+    nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+    nativePriceUsd: 600,
+    rpcUrls: ['https://bsc-dataseed.binance.org', 'https://bsc-rpc.publicnode.com'],
+    blockExplorerUrls: ['https://bscscan.com'],
+    explorerName: 'BscScan',
+    factoryAddress: '',
+    routerAddress: '',
+    poolManagerAddress: '0x28e2Ea090877bF75740558f6BFB36A5ffeE9e9dF',
+    hookAddress: '',
+    bitgetChainKey: 'bnb',
+    defaultCreationFee: '0.02'
+  },
+  1: {
+    id: 1,
+    chainId: '0x1',
+    chainName: 'Ethereum Mainnet',
+    shortName: 'Ethereum',
+    icon: '💎',
+    color: '#627EEA',
+    nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+    nativePriceUsd: 3200,
+    rpcUrls: ['https://ethereum-rpc.publicnode.com', 'https://eth.llamarpc.com'],
+    blockExplorerUrls: ['https://etherscan.io'],
+    explorerName: 'Etherscan',
+    factoryAddress: '',
+    routerAddress: '',
+    poolManagerAddress: '0x000000000004444c5dc75cB358380D2e3dE08A90',
+    hookAddress: '',
+    bitgetChainKey: 'eth',
+    defaultCreationFee: '0.005'
+  },
+  137: {
+    id: 137,
+    chainId: '0x89',
+    chainName: 'Polygon',
+    shortName: 'Polygon',
+    icon: '🟣',
+    color: '#8247E5',
+    nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
+    nativePriceUsd: 0.5,
+    rpcUrls: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com'],
+    blockExplorerUrls: ['https://polygonscan.com'],
+    explorerName: 'PolygonScan',
+    factoryAddress: '',
+    routerAddress: '',
+    poolManagerAddress: '0x67366782805870060151383F4BbFF9daB53e5cD6',
+    hookAddress: '',
+    bitgetChainKey: 'matic',
+    defaultCreationFee: '5'
+  },
+  999: {
+    id: 999,
+    chainId: '0x3e7',
+    chainName: 'HyperEVM',
+    shortName: 'HyperEVM',
+    icon: '⚡',
+    color: '#97FCE4',
+    nativeCurrency: { name: 'HYPE', symbol: 'HYPE', decimals: 18 },
+    nativePriceUsd: 25,
+    rpcUrls: ['https://rpc.hyperliquid.xyz/evm'],
+    blockExplorerUrls: ['https://hyperevmscan.io'],
+    explorerName: 'HyperEVMScan',
+    factoryAddress: '',
+    routerAddress: '',
+    poolManagerAddress: '',
+    hookAddress: '',
+    bitgetChainKey: '999',
+    defaultCreationFee: '0.2'
+  }
 };
 
-const RH_TESTNET_CONFIG = {
-  chainId: '0xb626', // 46630 in hex
-  chainName: 'Robinhood Chain Testnet',
-  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
-  rpcUrls: ['https://rpc.testnet.chain.robinhood.com'],
-  blockExplorerUrls: ['https://explorer.testnet.chain.robinhood.com']
-};
+// Apply any locally saved contract overrides (e.g., from deploy.html or manual Config)
+function loadSavedChainOverrides() {
+  try {
+    const raw = localStorage.getItem(CHAIN_OVERRIDES_STORAGE_KEY);
+    if (!raw) return;
+    const overrides = JSON.parse(raw);
+    Object.keys(overrides).forEach((cid) => {
+      const target = SUPPORTED_CHAINS[Number(cid)];
+      if (!target) return;
+      const o = overrides[cid];
+      if (o.factoryAddress && /^0x[a-fA-F0-9]{40}$/.test(o.factoryAddress)) target.factoryAddress = o.factoryAddress;
+      if (o.routerAddress && /^0x[a-fA-F0-9]{40}$/.test(o.routerAddress)) target.routerAddress = o.routerAddress;
+      if (o.hookAddress && /^0x[a-fA-F0-9]{40}$/.test(o.hookAddress)) target.hookAddress = o.hookAddress;
+      if (o.poolManagerAddress && /^0x[a-fA-F0-9]{40}$/.test(o.poolManagerAddress)) target.poolManagerAddress = o.poolManagerAddress;
+    });
+  } catch (e) {}
+}
+loadSavedChainOverrides();
 
-// Default strictly to Robinhood Chain Mainnet (4663)
-let RH_CHAIN_CONFIG = RH_MAINNET_CONFIG;
+function resolveInitialChainId() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const paramChain = Number(params.get('chain'));
+    if (paramChain && SUPPORTED_CHAINS[paramChain]) {
+      localStorage.setItem(CHAIN_STORAGE_KEY, String(paramChain));
+      return paramChain;
+    }
+    const saved = Number(localStorage.getItem(CHAIN_STORAGE_KEY));
+    if (saved && SUPPORTED_CHAINS[saved]) return saved;
+  } catch (e) {}
+  return 4663;
+}
 
-// Deployed Smart Contracts on Robinhood Chain Mainnet
-let FACTORY_CONTRACT_ADDRESS = '0xD7d41a4E8EA876078227697c1C973fE92a8BCBBa';
-const V4_ROUTER_ADDRESS = '0x00c5fc8CD66B9b0D9C021D2329AEAB05b9aEfB10';
-const UNISWAP_V4_POOL_MANAGER = '0x8366a39cc670b4001a1121b8f6a443a643e40951';
-let V4_HOOK_CONTRACT_ADDRESS = '0x3Cb4Cf03EDc87eCF5B74725d8981e110dF67c382';
+let ACTIVE_CHAIN_ID = resolveInitialChainId();
+const RH_MAINNET_CONFIG = SUPPORTED_CHAINS[4663];
+let RH_CHAIN_CONFIG = SUPPORTED_CHAINS[ACTIVE_CHAIN_ID];
+
+// Active Chain Smart Contract References (updated dynamically on chain switch)
+let FACTORY_CONTRACT_ADDRESS = RH_CHAIN_CONFIG.factoryAddress || '';
+let V4_ROUTER_ADDRESS = RH_CHAIN_CONFIG.routerAddress || '';
+let UNISWAP_V4_POOL_MANAGER = RH_CHAIN_CONFIG.poolManagerAddress || '';
+let V4_HOOK_CONTRACT_ADDRESS = RH_CHAIN_CONFIG.hookAddress || '';
+
+function getActiveChain() {
+  return SUPPORTED_CHAINS[ACTIVE_CHAIN_ID] || SUPPORTED_CHAINS[4663];
+}
+
+function getNativeSymbol() {
+  return (getActiveChain().nativeCurrency && getActiveChain().nativeCurrency.symbol) || 'ETH';
+}
+
+function getExplorerBaseUrl(chainId = ACTIVE_CHAIN_ID) {
+  const c = SUPPORTED_CHAINS[chainId] || getActiveChain();
+  return (c.blockExplorerUrls && c.blockExplorerUrls[0]) || 'https://robinhoodchain.blockscout.com';
+}
+
+function getExplorerUrl(type, value, chainId = ACTIVE_CHAIN_ID) {
+  const base = getExplorerBaseUrl(chainId).replace(/\/$/, '');
+  if (!value) return base;
+  return `${base}/${type}/${value}`;
+}
+
+function getBitgetSwapUrl(tokenAddr, chainId = ACTIVE_CHAIN_ID) {
+  const c = SUPPORTED_CHAINS[chainId] || getActiveChain();
+  const key = c.bitgetChainKey || String(c.id);
+  return `https://web3.bitget.com/en/swap?chain=${encodeURIComponent(key)}&outputCurrency=${tokenAddr}`;
+}
+
+function isChainFactoryConfigured(chainId = ACTIVE_CHAIN_ID) {
+  const c = SUPPORTED_CHAINS[chainId];
+  return Boolean(c && c.factoryAddress && /^0x[a-fA-F0-9]{40}$/.test(c.factoryAddress) && c.factoryAddress !== '0x0000000000000000000000000000000000000000');
+}
+
+function getChainTokensCacheKey(chainId = ACTIVE_CHAIN_ID) {
+  return chainId === 4663 ? 'rh_mainnet_tokens_cache' : `robinpump_tokens_cache_${chainId}`;
+}
+
+function getWalletChainParams(chain = getActiveChain()) {
+  return {
+    chainId: chain.chainId,
+    chainName: chain.chainName,
+    nativeCurrency: chain.nativeCurrency,
+    rpcUrls: chain.rpcUrls,
+    blockExplorerUrls: chain.blockExplorerUrls
+  };
+}
+
+function renderChainSelector() {
+  const chain = getActiveChain();
+  const isLive = isChainFactoryConfigured(chain.id);
+
+  const dotEl = document.getElementById('chainSelectorDot');
+  const iconEl = document.getElementById('chainSelectorIcon');
+  const nameEl = document.getElementById('chainSelectorName');
+  const deployLinkEl = document.getElementById('chainDropdownDeployLink');
+
+  if (dotEl) {
+    dotEl.className = `w-2 h-2 rounded-full shrink-0 ${isLive ? 'bg-[#00C805]' : 'bg-amber-400'}`;
+  }
+  if (iconEl) iconEl.innerText = chain.icon;
+  if (nameEl) nameEl.innerText = chain.shortName;
+  if (deployLinkEl) deployLinkEl.href = `deploy.html?chain=${chain.id}`;
+
+  const listEl = document.getElementById('chainDropdownList');
+  if (!listEl) return;
+
+  const orderedIds = [4663, 8453, 42161, 56, 1, 137, 999];
+  listEl.innerHTML = orderedIds.map((cid) => {
+    const c = SUPPORTED_CHAINS[cid];
+    const active = cid === ACTIVE_CHAIN_ID;
+    const live = isChainFactoryConfigured(cid);
+    return `
+      <button type="button" onclick="switchActiveChain(${cid})" class="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left transition cursor-pointer ${active ? 'bg-[#00C805]/15 border border-[#00C805]/40 text-white' : 'hover:bg-[#161D2B] border border-transparent text-gray-300'}">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-base leading-none shrink-0">${c.icon}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate ${active ? 'text-[#00C805]' : 'text-white'}">${c.chainName}</div>
+            <div class="text-[10px] text-gray-400 font-mono">ID ${c.id} • ${c.nativeCurrency.symbol}</div>
+          </div>
+        </div>
+        <span class="shrink-0 text-[9px] font-bold px-1.5 py-0.5 rounded-full ${live ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/10 text-amber-300 border border-amber-500/25'}">
+          ${live ? 'LIVE' : 'SETUP'}
+        </span>
+      </button>
+    `;
+  }).join('');
+}
+
+function toggleChainDropdown(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('chainDropdownMenu');
+  if (!menu) return;
+  renderChainSelector();
+  menu.classList.toggle('hidden');
+}
+
+document.addEventListener('click', (e) => {
+  const wrapper = document.getElementById('chainSelectorWrapper');
+  const menu = document.getElementById('chainDropdownMenu');
+  if (wrapper && menu && !wrapper.contains(e.target)) {
+    menu.classList.add('hidden');
+  }
+});
+
+function updateChainUIElements() {
+  const chain = getActiveChain();
+  const sym = getNativeSymbol();
+  const isLive = isChainFactoryConfigured(chain.id);
+
+  const tagline = document.getElementById('headerChainTagline');
+  if (tagline) {
+    tagline.innerText = `Multichain Fair-Launch Protocol • ${chain.chainName}`;
+  }
+
+  const modalLabel = document.getElementById('createModalChainLabel');
+  if (modalLabel) {
+    modalLabel.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isLive ? 'bg-emerald-400' : 'bg-amber-400'} animate-pulse"></span> ${chain.chainName} (Chain ${chain.id})`;
+  }
+
+  const gradTarget = document.getElementById('createModalGradTarget');
+  if (gradTarget) {
+    gradTarget.innerText = `2.00 ${sym} Target → Uniswap v4`;
+  }
+
+  const successBadge = document.getElementById('successModalChainBadge');
+  if (successBadge) {
+    successBadge.innerText = chain.chainName;
+  }
+
+  const banner = document.getElementById('chainNotDeployedBanner');
+  if (banner) {
+    if (isLive) {
+      banner.classList.add('hidden');
+    } else {
+      banner.classList.remove('hidden');
+      const n1 = document.getElementById('chainBannerName');
+      const n2 = document.getElementById('chainBannerName2');
+      const btn = document.getElementById('chainBannerDeployBtn');
+      if (n1) n1.innerText = chain.chainName;
+      if (n2) n2.innerText = `${chain.chainName} (Chain ID ${chain.id})`;
+      if (btn) btn.href = `deploy.html?chain=${chain.id}`;
+    }
+  }
+
+  renderChainSelector();
+}
+
+function promptCustomFactoryAddress() {
+  const chain = getActiveChain();
+  const current = chain.factoryAddress || '';
+  const input = prompt(
+    `Enter deployed Factory contract address for ${chain.chainName} (Chain ID ${chain.id}):\n\nLeave blank to clear.`,
+    current
+  );
+  if (input === null) return;
+  const trimmed = input.trim();
+  if (trimmed && !/^0x[a-fA-F0-9]{40}$/.test(trimmed)) {
+    alert('Invalid EVM contract address. Must start with 0x and be 42 characters.');
+    return;
+  }
+  try {
+    const raw = localStorage.getItem(CHAIN_OVERRIDES_STORAGE_KEY);
+    const overrides = raw ? JSON.parse(raw) : {};
+    overrides[chain.id] = { ...(overrides[chain.id] || {}), factoryAddress: trimmed };
+    localStorage.setItem(CHAIN_OVERRIDES_STORAGE_KEY, JSON.stringify(overrides));
+    chain.factoryAddress = trimmed;
+    FACTORY_CONTRACT_ADDRESS = trimmed;
+    updateChainUIElements();
+    switchActiveChain(chain.id, { skipWalletPrompt: true });
+  } catch (e) {
+    console.warn('Could not save chain override:', e);
+  }
+}
+
+async function switchActiveChain(newChainId, options = {}) {
+  const cid = Number(newChainId);
+  const chain = SUPPORTED_CHAINS[cid];
+  if (!chain) return;
+
+  const menu = document.getElementById('chainDropdownMenu');
+  if (menu) menu.classList.add('hidden');
+
+  ACTIVE_CHAIN_ID = cid;
+  RH_CHAIN_CONFIG = chain;
+  FACTORY_CONTRACT_ADDRESS = chain.factoryAddress || '';
+  V4_ROUTER_ADDRESS = chain.routerAddress || '';
+  UNISWAP_V4_POOL_MANAGER = chain.poolManagerAddress || '';
+  V4_HOOK_CONTRACT_ADDRESS = chain.hookAddress || '';
+
+  if (typeof AMM_PARAMS !== 'undefined' && chain.nativePriceUsd) {
+    AMM_PARAMS.ETH_PRICE_USD = chain.nativePriceUsd;
+  }
+  if (typeof ethUsdPrice !== 'undefined' && chain.nativePriceUsd) {
+    ethUsdPrice = chain.nativePriceUsd;
+  }
+
+  try {
+    localStorage.setItem(CHAIN_STORAGE_KEY, String(cid));
+  } catch (e) {}
+
+  // Update URL query param cleanly without reloading
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('chain', String(cid));
+    window.history.replaceState({}, '', url.toString());
+  } catch (e) {}
+
+  // Re-initialize read-only RPC provider for the selected chain
+  try {
+    if (typeof ethers !== 'undefined' && ethers.JsonRpcProvider) {
+      rpcProvider = new ethers.JsonRpcProvider(chain.rpcUrls[0]);
+    }
+  } catch (e) {
+    console.warn('Could not switch rpcProvider:', e);
+  }
+
+  // Prompt wallet switch if already connected
+  if (!options.skipWalletPrompt && userWallet && userWallet.connected && window.ethereum) {
+    try {
+      await window.ethereum.request({
+        method: 'wallet_switchEthereumChain',
+        params: [{ chainId: chain.chainId }]
+      });
+    } catch (switchError) {
+      if (switchError.code === 4902 || switchError?.data?.originalError?.code === 4902) {
+        try {
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [getWalletChainParams(chain)]
+          });
+        } catch (addErr) {
+          console.warn('Could not add chain to wallet:', addErr);
+        }
+      } else {
+        console.warn('Wallet chain switch declined or failed:', switchError);
+      }
+    }
+    try {
+      browserProvider = new ethers.BrowserProvider(window.ethereum);
+      browserSigner = await browserProvider.getSigner();
+      await refreshUserWalletData();
+    } catch (e) {}
+  }
+
+  // Reset token list for the newly selected chain
+  window.onChainTotalLaunches = 0;
+  tokens = cid === 4663 ? [...DEFAULT_ROBINHOOD_TOKENS] : [];
+  try {
+    const cached = localStorage.getItem(getChainTokensCacheKey(cid));
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        tokens = parsed;
+      }
+    }
+  } catch (e) {}
+
+  activeToken = tokens[0] || null;
+  updateChainUIElements();
+  renderHeader();
+  renderKothBanner();
+  renderTokenGrid();
+  if (activeToken) {
+    renderTerminal();
+    drawChart();
+  }
+  updatePlatformStats();
+
+  // Reload chain-scoped backend & on-chain data
+  if (isBackendConnected) {
+    await fetchTokensFromDb();
+  }
+  await fetchOnChainTokens();
+  updatePlatformStats();
+}
 
 // Full Smart Contract ABIs for On-Chain Interactions
 const V4_HOOK_ABI = [
@@ -210,11 +640,16 @@ let tokens = [
   }
 ];
 
+const DEFAULT_ROBINHOOD_TOKENS = tokens.map(t => ({ ...t, chainId: 4663 }));
+if (ACTIVE_CHAIN_ID !== 4663) {
+  tokens = [];
+}
+
 // --- State Variables ---
-let activeToken = tokens[0];
+let activeToken = tokens[0] || null;
 let activeTab = "latest";
 let currentView = "explore";
-let ethUsdPrice = 4200;
+let ethUsdPrice = getActiveChain().nativePriceUsd || 4200;
 let uploadedLogoDataUrl = null;
 let uploadedLogoFileRaw = null;
 let preUploadedServerUrl = null;
@@ -287,7 +722,7 @@ function renderTokenContractUnderLogoHtml(token, isTerminal = false) {
 
   return `
     <div class="mt-1 flex items-center justify-center gap-1 text-[9px] font-mono text-gray-400 hover:text-white transition bg-[#121721] px-1.5 py-0.5 rounded border border-gray-800 shadow-sm" onclick="event.stopPropagation();" title="Smart Contract: ${addr}">
-      <a href="https://robinhoodchain.blockscout.com/address/${addr}" target="_blank" rel="noopener noreferrer" class="hover:text-[#00C805] hover:underline flex items-center gap-0.5">
+      <a href="${getExplorerUrl('address', addr)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#00C805] hover:underline flex items-center gap-0.5">
         <span>${shortAddr}</span>
         <span class="text-[8px] opacity-70">↗</span>
       </a>
@@ -973,7 +1408,7 @@ async function updatePlatformStats() {
     // 1. Fetch from Node backend if connected
     if (isBackendConnected) {
       try {
-        const resp = await fetch(`${BACKEND_API_URL}/stats`);
+        const resp = await fetch(`${BACKEND_API_URL}/stats?chainId=${ACTIVE_CHAIN_ID}`);
         if (resp.ok) {
           const json = await resp.json();
           if (json && json.success) statsData = json;
@@ -984,7 +1419,7 @@ async function updatePlatformStats() {
     // 2. Fallback to PHP cPanel endpoint
     if (!statsData) {
       try {
-        const phpResp = await fetch('/trades.php?stats=1');
+        const phpResp = await fetch(`/trades.php?stats=1&chain_id=${ACTIVE_CHAIN_ID}`);
         if (phpResp.ok) {
           const phpJson = await phpResp.json();
           if (phpJson && phpJson.success) statsData = phpJson;
@@ -993,11 +1428,11 @@ async function updatePlatformStats() {
     }
 
     // 3. Compute Total Tokens Created
-    let totalCoins = (Array.isArray(tokens) && tokens.length > 0) ? tokens.length : 3;
+    let totalCoins = (Array.isArray(tokens) && tokens.length > 0) ? tokens.length : (ACTIVE_CHAIN_ID === 4663 ? 3 : 0);
     if (window.onChainTotalLaunches && window.onChainTotalLaunches > totalCoins) {
       totalCoins = window.onChainTotalLaunches;
     }
-    if (statsData && statsData.totalTokens && statsData.totalTokens > totalCoins) {
+    if (statsData && typeof statsData.totalTokens === 'number' && statsData.totalTokens > totalCoins) {
       totalCoins = statsData.totalTokens;
     }
 
@@ -1036,17 +1471,18 @@ async function updatePlatformStats() {
     }
 
     // 6. Format and Render to UI
+    const nativeSym = getNativeSymbol();
     if (totalVolUsdElem) {
       totalVolUsdElem.innerText = `$${Math.round(totalUsd).toLocaleString()}`;
     }
     if (totalVolEthElem) {
-      totalVolEthElem.innerText = `${totalEth.toFixed(2)} ETH`;
+      totalVolEthElem.innerText = `${totalEth.toFixed(2)} ${nativeSym}`;
     }
     if (dailyVolUsdElem) {
       dailyVolUsdElem.innerText = `$${Math.round(dailyUsd).toLocaleString()}`;
     }
     if (dailyVolEthElem) {
-      dailyVolEthElem.innerText = `${dailyEth.toFixed(2)} ETH`;
+      dailyVolEthElem.innerText = `${dailyEth.toFixed(2)} ${nativeSym}`;
     }
     if (totalTokensElem) {
       totalTokensElem.innerText = totalCoins.toLocaleString();
@@ -1060,15 +1496,18 @@ async function updatePlatformStats() {
 
 // --- DOM Initialization & Backend Detection ---
 document.addEventListener("DOMContentLoaded", async () => {
+  updateChainUIElements();
   renderHeader();
   renderKothBanner();
   renderTokenGrid();
   updatePlatformStats();
-  renderTerminal();
+  if (activeToken) {
+    renderTerminal();
+    fetchTokenTrades(activeToken);
+    drawChart();
+  }
   setupEventListeners();
   setupLogoUploadListeners();
-  fetchTokenTrades(activeToken);
-  drawChart();
 
   handleHashRouting();
   window.addEventListener("hashchange", handleHashRouting);
@@ -1089,6 +1528,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 const LOCAL_STORAGE_TOKENS_KEY = 'rh_mainnet_tokens_cache';
 
 async function fetchOnChainTokens() {
+  if (!isChainFactoryConfigured(ACTIVE_CHAIN_ID)) {
+    window.onChainTotalLaunches = 0;
+    console.log(`ℹ️ [On-Chain] No Factory configured yet for ${getActiveChain().chainName} (Chain ${ACTIVE_CHAIN_ID}).`);
+    return;
+  }
   try {
     const rpcUrl = RH_CHAIN_CONFIG.rpcUrls[0];
     const provider = new ethers.JsonRpcProvider(rpcUrl);
@@ -1096,7 +1540,7 @@ async function fetchOnChainTokens() {
     const total = await factory.totalLaunches();
     const count = Number(total);
     window.onChainTotalLaunches = count;
-    console.log(`📡 [On-Chain] Querying Factory (${FACTORY_CONTRACT_ADDRESS}): Found ${count} launches...`);
+    console.log(`📡 [On-Chain:${ACTIVE_CHAIN_ID}] Querying Factory (${FACTORY_CONTRACT_ADDRESS}): Found ${count} launches...`);
 
     const CURVE_READER_ABI = [
       "function token() external view returns (address)",
@@ -1226,7 +1670,7 @@ async function fetchOnChainTokens() {
       const otherTokens = tokens.filter(t => !discoveredIds.has((t.id || '').toLowerCase()));
       tokens = [...discovered, ...otherTokens];
       try {
-        localStorage.setItem(LOCAL_STORAGE_TOKENS_KEY, JSON.stringify(discovered));
+        localStorage.setItem(getChainTokensCacheKey(ACTIVE_CHAIN_ID), JSON.stringify(discovered));
       } catch (e) {}
 
       if (activeToken) {
@@ -1260,9 +1704,9 @@ async function initBackendSync() {
   // 1. Immediately fetch shared socials from socials.php / local cache
   await fetchSharedSocials();
 
-  // 2. Immediately restore any cached tokens from localStorage
+  // 2. Immediately restore any cached tokens from localStorage for the active chain
   try {
-    const cached = localStorage.getItem(LOCAL_STORAGE_TOKENS_KEY);
+    const cached = localStorage.getItem(getChainTokensCacheKey(ACTIVE_CHAIN_ID));
     if (cached) {
       const parsed = JSON.parse(cached);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -1277,38 +1721,61 @@ async function initBackendSync() {
     }
   } catch (e) {}
 
-  // 3. Try Cloud / Backend REST API
+  // 3. Try Cloud / Backend REST API & Multichain Registry
   try {
     const res = await fetch(`${BACKEND_API_URL}/health`);
     if (res.ok) {
       isBackendConnected = true;
       const healthData = await res.json();
-      if (healthData.factoryAddress && healthData.factoryAddress.startsWith("0x") && healthData.factoryAddress !== '0x0000000000000000000000000000000000000000') {
-        FACTORY_CONTRACT_ADDRESS = healthData.factoryAddress;
-        console.log(`📡 [Mainnet] Using Factory Contract: ${FACTORY_CONTRACT_ADDRESS}`);
+      if (healthData.chains && typeof healthData.chains === 'object') {
+        Object.keys(healthData.chains).forEach((cid) => {
+          const target = SUPPORTED_CHAINS[Number(cid)];
+          const remote = healthData.chains[cid];
+          if (!target || !remote) return;
+          if (!target.factoryAddress && remote.factoryAddress && /^0x[a-fA-F0-9]{40}$/.test(remote.factoryAddress)) {
+            target.factoryAddress = remote.factoryAddress;
+          }
+          if (!target.routerAddress && remote.routerAddress && /^0x[a-fA-F0-9]{40}$/.test(remote.routerAddress)) {
+            target.routerAddress = remote.routerAddress;
+          }
+          if (!target.hookAddress && remote.hookAddress && /^0x[a-fA-F0-9]{40}$/.test(remote.hookAddress)) {
+            target.hookAddress = remote.hookAddress;
+          }
+        });
       }
-      if (healthData.hookAddress && healthData.hookAddress.startsWith("0x") && healthData.hookAddress !== '0x0000000000000000000000000000000000000000') {
-        V4_HOOK_CONTRACT_ADDRESS = healthData.hookAddress;
-        console.log(`🦄 [Uniswap v4 Hook] Using Hook Contract: ${V4_HOOK_CONTRACT_ADDRESS}`);
-      }
-      console.log(`✅ Connected to Launchpad Backend at ${BACKEND_API_URL}`);
+      const activeCfg = getActiveChain();
+      if (activeCfg.factoryAddress) FACTORY_CONTRACT_ADDRESS = activeCfg.factoryAddress;
+      if (activeCfg.routerAddress) V4_ROUTER_ADDRESS = activeCfg.routerAddress;
+      if (activeCfg.hookAddress) V4_HOOK_CONTRACT_ADDRESS = activeCfg.hookAddress;
+      updateChainUIElements();
+      console.log(`✅ Connected to Multichain Launchpad Backend at ${BACKEND_API_URL}`);
       await fetchTokensFromDb();
       connectWebSocket();
     }
   } catch (err) {
-    console.log('ℹ️ Running in standalone Web3 client mode directly with Robinhood Chain Mainnet.');
+    console.log(`ℹ️ Running in standalone Web3 client mode on ${getActiveChain().chainName}.`);
   }
 
-  // 4. Always run on-chain discovery directly from Robinhood Chain RPC!
+  // 4. Always run on-chain discovery directly from active chain RPC!
   await fetchOnChainTokens();
   await fetchSharedSocials();
 }
 
 async function fetchTokensFromDb() {
   try {
-    const res = await fetch(`${BACKEND_API_URL}/tokens?sort=${activeTab}`);
+    const res = await fetch(`${BACKEND_API_URL}/tokens?sort=${activeTab}&chainId=${ACTIVE_CHAIN_ID}`);
     const data = await res.json();
-    if (data.success && data.tokens && data.tokens.length > 0) {
+    if (data.success && Array.isArray(data.tokens)) {
+      if (data.tokens.length === 0) {
+        if (ACTIVE_CHAIN_ID !== 4663) {
+          tokens = [];
+          activeToken = null;
+          renderKothBanner();
+          renderTokenGrid();
+          updatePlatformStats();
+        }
+        return;
+      }
       tokens = data.tokens.map(dbTok => {
         const dbSocials = {
           website: dbTok.website_url || null,
@@ -1440,19 +1907,20 @@ async function connectWallet() {
       return;
     }
 
-    // Check Network & prompt switch to Robinhood Chain Mainnet (4663 / 0x1237)
+    // Check Network & prompt switch to Active Chain
+    const activeChain = getActiveChain();
     const net = await browserProvider.getNetwork();
-    if (Number(net.chainId) !== 4663) {
+    if (Number(net.chainId) !== ACTIVE_CHAIN_ID) {
       try {
         await window.ethereum.request({
           method: "wallet_switchEthereumChain",
-          params: [{ chainId: RH_MAINNET_CONFIG.chainId }],
+          params: [{ chainId: activeChain.chainId }],
         });
       } catch (switchError) {
         if (switchError.code === 4902 || switchError?.data?.originalError?.code === 4902) {
           await window.ethereum.request({
             method: "wallet_addEthereumChain",
-            params: [RH_MAINNET_CONFIG],
+            params: [getWalletChainParams(activeChain)],
           });
         } else {
           console.warn("Chain switch error:", switchError);
@@ -1481,8 +1949,13 @@ async function connectWallet() {
         }
       });
 
-      window.ethereum.on("chainChanged", () => {
-        window.location.reload();
+      window.ethereum.on("chainChanged", (hexChainId) => {
+        const nextId = parseInt(hexChainId, 16);
+        if (SUPPORTED_CHAINS[nextId] && nextId !== ACTIVE_CHAIN_ID) {
+          switchActiveChain(nextId, { skipWalletPrompt: true });
+        } else if (nextId === ACTIVE_CHAIN_ID) {
+          refreshUserWalletData();
+        }
       });
     }
 
@@ -1582,13 +2055,14 @@ function renderHeader() {
     `;
     walletBtn.className = "flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#181f2c] border border-[#00C805] text-[#00C805] text-xs font-semibold hover:bg-[#1f293d] transition cursor-pointer";
     walletBtn.onclick = () => {
-      if (confirm(`Connected: ${userWallet.address}\nBalance: ${userWallet.balanceEth.toFixed(4)} ETH\n\nDo you want to disconnect?`)) {
+      const sym = getNativeSymbol();
+      if (confirm(`Connected (${getActiveChain().chainName}): ${userWallet.address}\nBalance: ${userWallet.balanceEth.toFixed(4)} ${sym}\n\nDo you want to disconnect?`)) {
         disconnectWallet();
       }
     };
 
     if (balanceDisplay) {
-      balanceDisplay.innerHTML = `<span class="text-xs text-gray-400">Balance:</span> <span class="text-xs font-mono font-bold text-white">${userWallet.balanceEth.toFixed(4)} ETH</span>`;
+      balanceDisplay.innerHTML = `<span class="text-xs text-gray-400">Balance:</span> <span class="text-xs font-mono font-bold text-white">${userWallet.balanceEth.toFixed(4)} ${getNativeSymbol()}</span>`;
       balanceDisplay.classList.remove("hidden");
     }
   } else {
@@ -1668,13 +2142,13 @@ function switchView(viewName, tokenId = null) {
     const blockscoutLink = document.getElementById("tokenBlockscoutLink");
     if (blockscoutLink) {
       blockscoutLink.href = (activeToken.address && activeToken.address.startsWith("0x"))
-        ? `https://robinhoodchain.blockscout.com/token/${activeToken.address}`
-        : "https://robinhoodchain.blockscout.com";
+        ? getExplorerUrl("token", activeToken.address)
+        : getExplorerBaseUrl();
     }
     const bitgetLink = document.getElementById("tokenBitgetSwapLink");
     if (bitgetLink) {
       if (activeToken.address && activeToken.address.startsWith("0x")) {
-        bitgetLink.href = `https://web3.bitget.com/en/swap?chain=4663&outputCurrency=${activeToken.address}`;
+        bitgetLink.href = getBitgetSwapUrl(activeToken.address);
         bitgetLink.style.display = "inline-flex";
       } else {
         bitgetLink.style.display = "none";
@@ -1867,7 +2341,7 @@ function renderUserProfile() {
               <button onclick="navigator.clipboard.writeText('${userWallet.address}'); alert('Address copied: ${userWallet.address}');" class="px-2 py-0.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-mono transition cursor-pointer" title="Copy Address">
                 📋 Copy
               </button>
-              <a href="https://robinhoodchain.blockscout.com/address/${userWallet.address}" target="_blank" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-mono transition flex items-center gap-1">
+              <a href="${getExplorerUrl('address', userWallet.address)}" target="_blank" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-400 text-xs font-mono transition flex items-center gap-1">
                 <span>Explorer</span> <span>↗</span>
               </a>
             </div>
@@ -1877,7 +2351,7 @@ function renderUserProfile() {
                 Robinhood Chain Mainnet (L2)
               </span>
               <span>•</span>
-              <span class="font-mono">Chain ID 4663</span>
+              <span class="font-mono">Chain ID ${ACTIVE_CHAIN_ID}</span>
             </div>
           </div>
         </div>
@@ -2112,7 +2586,7 @@ function renderUserProfile() {
                   ` : ''}
 
                   ${explorerAddr && explorerAddr.startsWith('0x') ? `
-                    <a href="https://robinhoodchain.blockscout.com/address/${explorerAddr}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl bg-[#121721] hover:bg-[#1a2233] text-gray-400 hover:text-emerald-400 border border-gray-800 text-xs font-mono transition flex items-center gap-1" title="View on Blockscout">
+                    <a href="${getExplorerUrl('address', explorerAddr)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-2 rounded-xl bg-[#121721] hover:bg-[#1a2233] text-gray-400 hover:text-emerald-400 border border-gray-800 text-xs font-mono transition flex items-center gap-1" title="View on Blockscout">
                       <span>Explorer</span> <span>↗</span>
                     </a>
                   ` : ''}
@@ -2247,9 +2721,13 @@ function renderUserProfile() {
 }
 
 function renderKothBanner() {
-  const koth = tokens.reduce((prev, current) => (prev.realEth > current.realEth && !prev.graduated) ? prev : current);
   const banner = document.getElementById("kothBanner");
   if (!banner) return;
+  if (!Array.isArray(tokens) || tokens.length === 0) {
+    banner.innerHTML = '';
+    return;
+  }
+  const koth = tokens.reduce((prev, current) => (prev.realEth > current.realEth && !prev.graduated) ? prev : current);
 
   const math = getCurveMath(koth);
 
@@ -2323,9 +2801,32 @@ function renderTokenGrid() {
     filtered.sort((a, b) => (b.realEth || 0) - (a.realEth || 0));
   }
 
+  if (filtered.length === 0) {
+    const chain = getActiveChain();
+    const isLive = isChainFactoryConfigured(chain.id);
+    container.innerHTML = `
+      <div class="col-span-full rounded-2xl bg-[#121722] border border-[#1E2638] p-8 sm:p-10 text-center">
+        <div class="text-4xl mb-3">${chain.icon}</div>
+        <h3 class="text-base sm:text-lg font-extrabold text-white mb-1">No tokens launched on ${chain.chainName} yet</h3>
+        <p class="text-xs text-gray-400 max-w-md mx-auto mb-5">
+          ${isLive
+            ? `Be the first to fair-launch a meme coin on ${chain.chainName} (Chain ID ${chain.id}).`
+            : `Deploy the Robin Pump Factory contract on ${chain.chainName} (Chain ID ${chain.id}) or configure an existing Factory address to start launching tokens here.`}
+        </p>
+        <div class="flex items-center justify-center gap-2.5 flex-wrap">
+          ${isLive
+            ? `<button type="button" onclick="openCreateModal()" class="px-5 py-2.5 rounded-xl bg-[#00C805] hover:bg-[#00E506] text-black font-extrabold text-xs transition shadow-md shadow-[#00C805]/20 cursor-pointer">✨ Launch First Coin</button>`
+            : `<a href="deploy.html?chain=${chain.id}" class="px-5 py-2.5 rounded-xl bg-[#00C805] hover:bg-[#00E506] text-black font-extrabold text-xs transition shadow-md shadow-[#00C805]/20">🚀 Deploy Factory on ${chain.shortName}</a>
+               <button type="button" onclick="promptCustomFactoryAddress()" class="px-4 py-2.5 rounded-xl bg-[#0E131E] hover:bg-[#161D2B] border border-[#1E2638] text-gray-200 font-bold text-xs transition cursor-pointer">⚙️ Set Factory Address</button>`}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
   container.innerHTML = filtered.map(t => {
     const math = getCurveMath(t);
-    const isSelected = activeToken.id === t.id;
+    const isSelected = activeToken && activeToken.id === t.id;
 
     return `
       <div onclick="openTokenDetail('${t.id}')" class="group relative rounded-2xl bg-[#121722] hover:bg-[#161D2B] border ${isSelected ? 'border-[#00C805] shadow-lg shadow-[#00C805]/15' : 'border-[#1E2638]'} hover:border-[#00C805]/50 hover:shadow-xl hover:shadow-[#00C805]/5 p-4 sm:p-5 transition-all duration-200 cursor-pointer flex flex-col justify-between hover:scale-[1.01]">
@@ -2431,7 +2932,7 @@ function renderTerminal() {
   const bitgetLink = document.getElementById("tokenBitgetSwapLink");
   if (bitgetLink) {
     if (activeToken.address && activeToken.address.startsWith("0x")) {
-      bitgetLink.href = `https://web3.bitget.com/en/swap?chain=4663&outputCurrency=${activeToken.address}`;
+      bitgetLink.href = getBitgetSwapUrl(activeToken.address);
       bitgetLink.style.display = "inline-flex";
     } else {
       bitgetLink.style.display = "none";
@@ -2528,7 +3029,7 @@ async function claimRewards(targetCurveAddress = null) {
     alert("Claim transaction submitted! Waiting for block confirmation on Robinhood Chain...");
     const receipt = await tx.wait();
 
-    alert(`🎉 Successfully claimed ETH reflection rewards!\n\nTx Hash: ${receipt.hash}\nExplorer: https://robinhoodchain.blockscout.com/tx/${receipt.hash}`);
+    alert(`🎉 Successfully claimed ${getNativeSymbol()} reflection rewards!\n\nTx Hash: ${receipt.hash}\nExplorer: ${getExplorerUrl('tx', receipt.hash)}`);
     await refreshUserWalletData();
     if (typeof renderUserProfile === 'function' && currentView === 'profile') {
       renderUserProfile();
@@ -2676,8 +3177,8 @@ async function initializeUniswapPoolForActiveToken() {
       `Token: $${activeToken.ticker} (${activeToken.address})\n` +
       `Pool ID: ${poolId}\n` +
       `Tx Hash: ${receipt.hash}\n\n` +
-      `Explorer: https://robinhoodchain.blockscout.com/tx/${receipt.hash}\n\n` +
-      `Bitget Swap, GeckoTerminal, and DEX aggregators will now discover this pool on Robinhood Chain!`);
+      `Explorer: ${getExplorerUrl('tx', receipt.hash)}\n\n` +
+      `Bitget Swap, GeckoTerminal, and DEX aggregators will now discover this pool on ${getActiveChain().chainName}!`);
   } catch (err) {
     console.error("Initialize error:", err);
     if (err.message && (err.message.includes("revert") || err.message.includes("PoolAlreadyInitialized") || err.code === "CALL_EXCEPTION")) {
@@ -2815,7 +3316,7 @@ async function fetchTokenTrades(token) {
 
   // 1. Fetch indexed trades from Cloud / Local REST API
   try {
-    const res = await fetch(`${BACKEND_API_URL}/tokens/${lookupKey}/trades`);
+    const res = await fetch(`${BACKEND_API_URL}/tokens/${lookupKey}/trades?chainId=${ACTIVE_CHAIN_ID}`);
     if (res.ok) {
       const data = await res.json();
       if (data.success && Array.isArray(data.trades) && data.trades.length > 0) {
@@ -2902,10 +3403,10 @@ function renderTradeHistory() {
   if (explorerLink) {
     const explorerTarget = currentToken.curveAddress || currentToken.address;
     if (explorerTarget && explorerTarget.startsWith("0x")) {
-      explorerLink.href = `https://robinhoodchain.blockscout.com/address/${explorerTarget}#transactions`;
+      explorerLink.href = `${getExplorerUrl('address', explorerTarget)}#transactions`;
       explorerLink.style.display = "inline";
     } else {
-      explorerLink.href = "https://robinhoodchain.blockscout.com";
+      explorerLink.href = getExplorerBaseUrl();
     }
   }
 
@@ -2938,7 +3439,7 @@ function renderTradeHistory() {
           <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${isBuy ? 'bg-[#00C805]/15 text-[#00C805] border border-[#00C805]/30' : 'bg-[#FF3B57]/15 text-[#FF3B57] border border-[#FF3B57]/30'}">
             ${trade.type.toUpperCase()}
           </span>
-          <a href="https://robinhoodchain.blockscout.com/address/${escapeHtml(traderAddr)}" target="_blank" rel="noopener noreferrer" class="text-gray-300 hover:text-white hover:underline transition font-mono">
+          <a href="${getExplorerUrl('address', escapeHtml(traderAddr))}" target="_blank" rel="noopener noreferrer" class="text-gray-300 hover:text-white hover:underline transition font-mono">
             ${escapeHtml(traderShort)}
           </a>
         </div>
@@ -2950,7 +3451,7 @@ function renderTradeHistory() {
           <div class="flex items-center justify-end gap-2 text-[10px] text-gray-500 mt-0.5">
             <span>${escapeHtml(trade.time || 'Just now')}</span>
             ${trade.txHash ? `
-              <a href="https://robinhoodchain.blockscout.com/tx/${trade.txHash}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 hover:underline">
+              <a href="${getExplorerUrl('tx', trade.txHash)}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 hover:underline">
                 tx ↗
               </a>
             ` : ''}
@@ -3089,11 +3590,11 @@ async function fetchTokenHolders(token) {
   const blockscoutLink = document.getElementById("tokenBlockscoutHoldersLink");
   if (blockscoutLink) {
     if (token.address && token.address.startsWith("0x")) {
-      blockscoutLink.href = `https://robinhoodchain.blockscout.com/token/${token.address}`;
+      blockscoutLink.href = getExplorerUrl("token", token.address);
     } else if (token.curveAddress && token.curveAddress.startsWith("0x")) {
-      blockscoutLink.href = `https://robinhoodchain.blockscout.com/address/${token.curveAddress}`;
+      blockscoutLink.href = getExplorerUrl("address", token.curveAddress);
     } else {
-      blockscoutLink.href = "https://robinhoodchain.blockscout.com";
+      blockscoutLink.href = getExplorerBaseUrl();
     }
   }
 
@@ -3101,7 +3602,7 @@ async function fetchTokenHolders(token) {
 
   // 1. Fetch from local backend API (/api/tokens/:id/holders)
   try {
-    const res = await fetch(`${BACKEND_API_URL}/tokens/${lookupKey}/holders`);
+    const res = await fetch(`${BACKEND_API_URL}/tokens/${lookupKey}/holders?chainId=${ACTIVE_CHAIN_ID}`);
     if (res.ok) {
       const data = await res.json();
       if (data.success && Array.isArray(data.holders)) {
@@ -3412,7 +3913,7 @@ function renderHoldersList(holders) {
           </div>
           <div class="space-y-1">
             <div class="flex items-center gap-2 flex-wrap">
-              <a href="https://robinhoodchain.blockscout.com/address/${escapeHtml(h.address)}" target="_blank" rel="noopener noreferrer" class="font-mono text-gray-200 hover:text-white hover:underline font-bold flex items-center gap-1" title="View address on Blockscout">
+              <a href="${getExplorerUrl('address', escapeHtml(h.address))}" target="_blank" rel="noopener noreferrer" class="font-mono text-gray-200 hover:text-white hover:underline font-bold flex items-center gap-1" title="View address on Blockscout">
                 <span>${escapeHtml(shortAddr)}</span>
                 <span class="text-[10px] text-emerald-400">↗</span>
               </a>
@@ -3509,7 +4010,7 @@ function renderCoinPageHolders(holders) {
         <div class="flex items-center justify-between mb-1">
           <div class="flex items-center gap-1.5 truncate">
             <span class="w-8 shrink-0">${rankBadge}</span>
-            <a href="https://robinhoodchain.blockscout.com/address/${escapeHtml(h.address)}" target="_blank" rel="noopener noreferrer" class="font-mono text-gray-200 hover:text-white hover:underline text-[11px] truncate" title="${escapeHtml(h.address)}">
+            <a href="${getExplorerUrl('address', escapeHtml(h.address))}" target="_blank" rel="noopener noreferrer" class="font-mono text-gray-200 hover:text-white hover:underline text-[11px] truncate" title="${escapeHtml(h.address)}">
               ${escapeHtml(shortAddr)}
             </a>
             ${roleTag}
@@ -4272,7 +4773,7 @@ async function executeSwap() {
   const isGraduated = activeToken && (activeToken.graduated || activeToken.isGraduated || activeToken.realEth >= AMM_PARAMS.GRADUATION_ETH_TARGET);
   if (isGraduated) {
     if (activeToken.address && activeToken.address.startsWith("0x")) {
-      const bitgetUrl = `https://web3.bitget.com/en/swap?chain=4663&outputCurrency=${activeToken.address}`;
+      const bitgetUrl = getBitgetSwapUrl(activeToken.address);
       alert(`🎉 $${activeToken.ticker} has hit the 2.0 ETH bonding curve target and graduated to Uniswap v4!\n\nAll trading now takes place directly on Uniswap v4 / Bitget Swap.`);
       window.open(bitgetUrl, "_blank");
       return;
@@ -4450,7 +4951,7 @@ async function executeSwap() {
       renderKothBanner();
       drawChart();
 
-      alert(`✅ Instant Buy Confirmed on Robinhood Chain Mainnet!\n\nTx Hash: ${receipt.hash}\nExplorer: https://robinhoodchain.blockscout.com/tx/${receipt.hash}`);
+      alert(`✅ Instant Buy Confirmed on ${getActiveChain().chainName}!\n\nTx Hash: ${receipt.hash}\nExplorer: ${getExplorerUrl('tx', receipt.hash)}`);
     } else {
       // Selling tokens
       const tokenContract = new ethers.Contract(activeToken.address, ERC20_ABI, browserSigner);
@@ -4650,7 +5151,7 @@ async function executeSwap() {
       renderKothBanner();
       drawChart();
 
-      alert(`✅ Instant Sell Confirmed on Robinhood Chain Mainnet!\n\nTx Hash: ${receipt.hash}\nExplorer: https://robinhoodchain.blockscout.com/tx/${receipt.hash}`);
+      alert(`✅ Instant Sell Confirmed on ${getActiveChain().chainName}!\n\nTx Hash: ${receipt.hash}\nExplorer: ${getExplorerUrl('tx', receipt.hash)}`);
     }
 
     await refreshUserWalletData();
@@ -4921,7 +5422,7 @@ function showTokenCreatedSuccessModal(token, txHash, initialTokensBought = 0) {
     addrEl.innerText = token.address ? `Contract: ${token.address}` : "Bonding curve initialized";
   }
   if (explorerLink && txHash) {
-    explorerLink.href = `https://robinhoodchain.blockscout.com/tx/${txHash}`;
+    explorerLink.href = getExplorerUrl("tx", txHash);
     explorerLink.style.display = "flex";
   } else if (explorerLink) {
     explorerLink.style.display = "none";
@@ -4930,7 +5431,7 @@ function showTokenCreatedSuccessModal(token, txHash, initialTokensBought = 0) {
   const bitgetLink = document.getElementById("successModalBitgetSwapLink");
   if (bitgetLink) {
     if (token.address && token.address.startsWith("0x")) {
-      bitgetLink.href = `https://web3.bitget.com/en/swap?chain=4663&outputCurrency=${token.address}`;
+      bitgetLink.href = getBitgetSwapUrl(token.address);
       bitgetLink.style.display = "flex";
     } else {
       bitgetLink.style.display = "none";
@@ -4994,6 +5495,10 @@ async function openCreateModal() {
   });
 
   // Query on-chain creation fee from factory if configured
+  if (!isChainFactoryConfigured(ACTIVE_CHAIN_ID)) {
+    document.getElementById("createModalFeeNotice")?.classList.add("hidden");
+    return;
+  }
   try {
     const factory = new ethers.Contract(FACTORY_CONTRACT_ADDRESS, FACTORY_ABI, rpcProvider);
     const feeWei = await factory.creationFee();
@@ -5001,7 +5506,7 @@ async function openCreateModal() {
     const feeAmount = document.getElementById("createModalFeeAmount");
     if (feeNotice && feeAmount) {
       if (feeWei > 0n) {
-        feeAmount.innerText = `${ethers.formatEther(feeWei)} ETH`;
+        feeAmount.innerText = `${ethers.formatEther(feeWei)} ${getNativeSymbol()}`;
         feeNotice.classList.remove("hidden");
       } else {
         feeNotice.classList.add("hidden");
@@ -5239,16 +5744,30 @@ async function handleCreateTokenSubmit(e) {
   }
 
   try {
-    // 1. Verify that the user is connected to Robinhood Chain Mainnet (Chain 4663)
+    const activeChain = getActiveChain();
+    if (!isChainFactoryConfigured(ACTIVE_CHAIN_ID)) {
+      alert(`⚠️ Factory contract not configured for ${activeChain.chainName} (Chain ID ${ACTIVE_CHAIN_ID}) yet.\n\nPlease deploy the Factory via deploy.html?chain=${ACTIVE_CHAIN_ID} or configure its address in the Network Selector.`);
+      return;
+    }
+
+    // 1. Verify that the user is connected to the Active Chain
     const net = await browserProvider.getNetwork();
-    if (Number(net.chainId) !== 4663) {
-      alert("⚠️ Wrong Network!\n\nPlease switch your MetaMask wallet to Robinhood Chain Mainnet (Chain ID 4663) to deploy a coin.");
+    if (Number(net.chainId) !== ACTIVE_CHAIN_ID) {
+      alert(`⚠️ Wrong Network!\n\nPlease switch your wallet to ${activeChain.chainName} (Chain ID ${ACTIVE_CHAIN_ID}) to deploy a coin.`);
       try {
         await window.ethereum.request({
           method: "wallet_switchEthereumChain",
-          params: [{ chainId: RH_MAINNET_CONFIG.chainId }],
+          params: [{ chainId: activeChain.chainId }],
         });
       } catch (swErr) {
+        if (swErr.code === 4902 || swErr?.data?.originalError?.code === 4902) {
+          try {
+            await window.ethereum.request({
+              method: "wallet_addEthereumChain",
+              params: [getWalletChainParams(activeChain)],
+            });
+          } catch (addErr) {}
+        }
         console.warn(swErr);
       }
       return;
@@ -5520,6 +6039,7 @@ async function handleCreateTokenSubmit(e) {
           body: JSON.stringify({
             id: deployedTokenAddress,
             curveAddress: deployedCurveAddress,
+            chainId: ACTIVE_CHAIN_ID,
             name: name,
             symbol: ticker,
             description: desc,
@@ -5544,6 +6064,7 @@ async function handleCreateTokenSubmit(e) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               trader: userWallet.address,
+              chainId: ACTIVE_CHAIN_ID,
               isBuy: true,
               ethAmount: devBuyEth,
               tokenAmount: tokensBoughtAmount,
@@ -5591,7 +6112,7 @@ async function handleCreateTokenSubmit(e) {
       userWallet.holdings[newToken.id] = tokensBoughtAmount;
     }
     try {
-      localStorage.setItem(LOCAL_STORAGE_TOKENS_KEY, JSON.stringify(tokens));
+      localStorage.setItem(getChainTokensCacheKey(ACTIVE_CHAIN_ID), JSON.stringify(tokens));
     } catch (e) {}
     closeCreateModal();
     renderTokenGrid();

@@ -62,8 +62,8 @@
             <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white group-hover:text-[#00C805] transition-colors">Robin Pump</h1>
             <span class="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">Uniswap v4 Ready</span>
           </div>
-          <p class="text-[11px] text-gray-400">
-            Launch your Meme Coin in Robinhood Blockchain
+          <p id="headerChainTagline" class="text-[11px] text-gray-400">
+            Multichain Fair-Launch Protocol • Robinhood Chain
           </p>
         </div>
       </div>
@@ -91,6 +91,31 @@
           <span>✨</span> Launch Coin
         </button>
 
+        <!-- Multichain Network Selector -->
+        <div id="chainSelectorWrapper" class="relative">
+          <button id="chainSelectorBtn" type="button" onclick="toggleChainDropdown(event)" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#121722] hover:bg-[#161D2B] border border-[#1E2638] hover:border-[#00C805]/50 text-xs font-bold text-white transition cursor-pointer" title="Switch Blockchain Network">
+            <span id="chainSelectorDot" class="w-2 h-2 rounded-full bg-[#00C805] shrink-0"></span>
+            <span id="chainSelectorIcon" class="text-sm leading-none">🪶</span>
+            <span id="chainSelectorName" class="hidden md:inline max-w-[90px] truncate">Robinhood</span>
+            <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="chainDropdownMenu" class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-[#121722] border border-[#1E2638] shadow-2xl shadow-black/70 p-2 z-50">
+            <div class="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-400 flex items-center justify-between border-b border-[#1E2638] mb-1.5">
+              <span>Select Network</span>
+              <span class="text-[#00C805] font-mono">7 Chains</span>
+            </div>
+            <div id="chainDropdownList" class="space-y-1 max-h-72 overflow-y-auto"></div>
+            <div class="mt-2 pt-2 border-t border-[#1E2638] flex items-center justify-between gap-1.5 px-1">
+              <a id="chainDropdownDeployLink" href="deploy.html" class="flex-1 text-center py-1.5 px-2 rounded-xl bg-[#0E131E] hover:bg-[#161D2B] border border-[#1E2638] text-[11px] font-semibold text-gray-300 hover:text-[#00C805] transition">
+                🚀 Deploy Factory
+              </a>
+              <button type="button" onclick="promptCustomFactoryAddress()" class="py-1.5 px-2.5 rounded-xl bg-[#0E131E] hover:bg-[#161D2B] border border-[#1E2638] text-[11px] font-semibold text-gray-300 hover:text-white transition cursor-pointer" title="Configure Factory Contract Address for Active Chain">
+                ⚙️ Config
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div id="walletBalanceDisplay" class="hidden lg:flex items-center px-3 py-1.5 bg-[#0E131E] rounded-full border border-[#1E2638] text-xs font-mono"></div>
 
         <button id="walletConnectBtn" onclick="connectWallet()" class="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#00C805] text-black text-xs font-extrabold hover:bg-[#00E506] transition shadow-md shadow-[#00C805]/20 cursor-pointer">
@@ -102,6 +127,29 @@
 
     <!-- ==================== VIEW 1: EXPLORE DASHBOARD ==================== -->
     <div id="viewExplore" class="space-y-6">
+      <!-- Multichain Setup Banner (shown when selected chain has no Factory configured yet) -->
+      <div id="chainNotDeployedBanner" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/10 via-[#121722] to-[#0E131E] border border-amber-500/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="text-xl leading-none mt-0.5">🛠️</span>
+          <div>
+            <div class="text-xs sm:text-sm font-bold text-amber-300">
+              <span id="chainBannerName">Selected Network</span> Factory Not Deployed Yet
+            </div>
+            <p class="text-[11px] text-gray-300 mt-0.5">
+              Deploy the Robin Pump Factory contract on <span id="chainBannerName2" class="font-semibold text-white">this chain</span> or paste an existing Factory address to enable live launches and trading.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="chainBannerDeployBtn" href="deploy.html" class="px-3.5 py-2 rounded-xl bg-[#00C805] hover:bg-[#00E506] text-black font-extrabold text-xs transition shadow-md shadow-[#00C805]/20">
+            Deploy Contract →
+          </a>
+          <button type="button" onclick="promptCustomFactoryAddress()" class="px-3 py-2 rounded-xl bg-[#121722] hover:bg-[#161D2B] border border-[#1E2638] text-xs font-bold text-gray-200 hover:text-white transition cursor-pointer">
+            Set Address
+          </button>
+        </div>
+      </div>
+
       <!-- Live Protocol Overview Stats: Total Volume, 24h Daily Volume, Total Tokens Created -->
       <div id="platformStatsBanner" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-2">
         
@@ -647,8 +695,8 @@
         </div>
         <span class="text-purple-400 font-bold">• Uniswap v4 Migration</span>
       </div>
-      <p class="max-w-md mx-auto text-gray-400 text-xs">
-        Arbitrum Orbit EVM L2 (Chain ID 4663) • 2.00 ETH Graduation Target • Automated Uniswap v4 LP Lock & Burn
+      <p id="footerChainInfo" class="max-w-md mx-auto text-gray-400 text-xs">
+        Multichain EVM Launchpad • Robinhood Chain (4663), Base, Arbitrum, BSC, Ethereum, Polygon & HyperEVM
       </p>
 
       <!-- Official Social & Docs Links -->
@@ -913,8 +961,8 @@
         </div>
 
         <div class="text-[11px] text-gray-400 flex items-center justify-between pt-1">
-          <span class="flex items-center gap-1 font-bold text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Mainnet (Chain 4663)</span>
-          <span class="font-mono text-purple-400 font-bold">2.00 ETH Target → Uniswap v4</span>
+          <span id="createModalChainLabel" class="flex items-center gap-1 font-bold text-emerald-400"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Robinhood Chain (Chain 4663)</span>
+          <span id="createModalGradTarget" class="font-mono text-purple-400 font-bold">2.00 ETH Target → Uniswap v4</span>
         </div>
 
         <div class="flex gap-2 pt-2">
@@ -943,7 +991,7 @@
 
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold mb-2">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span>Robinhood Chain Mainnet</span>
+        <span id="successModalChainBadge">Robinhood Chain Mainnet</span>
       </div>
 
       <h3 class="text-xl font-black text-white tracking-tight">Token Created Successfully!</h3>

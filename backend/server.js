@@ -13,6 +13,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 const { initDatabase, query } = require('./db.js');
 const { startIndexer } = require('./indexer.js');
+const { getChains, getChain, saveChainContracts } = require('./chains.js');
 require('dotenv').config({ path: path.join(__dirname, '../.env') });
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
@@ -93,15 +94,29 @@ wss.on('connection', (ws) => {
 
 // --- REST API Endpoints ---
 
-// 1. Health check & Network Config
+// 1. Health check & Multichain Network Config
 app.get('/api/health', (req, res) => {
+  const chains = getChains();
+  const requestedChainId = parseInt(req.query.chainId || process.env.CHAIN_ID || '4663', 10);
+  const activeChain = getChain(requestedChainId);
   res.json({
     status: 'ok',
-    network: process.env.CHAIN_ID === '4663' ? 'Robinhood Chain Mainnet' : 'Robinhood Chain Testnet',
-    chainId: parseInt(process.env.CHAIN_ID || '4663'),
-    factoryAddress: process.env.FACTORY_ADDRESS || process.env.FACTORY_CONTRACT_ADDRESS || null,
-    routerAddress: process.env.ROUTER_V4_ADDRESS || process.env.UNISWAP_V4_ROUTER_ADDRESS || null,
-    hookAddress: process.env.V4_HOOK_CONTRACT_ADDRESS || '0x3Cb4Cf03EDc87eCF5B74725d8981e110dF67c382',
+    multichain: true,
+    network: activeChain.name,
+    chainId: activeChain.id,
+    factoryAddress: activeChain.factoryAddress || null,
+    routerAddress: activeChain.routerAddress || null,
+    hookAddress: activeChain.hookAddress || null,
+    chains,
+    timestamp: new Date().toISOString()
+  });
+});
+
+// 1b. Multichain Registry Endpoint
+app.get('/api/chains', (req, res) => {
+  res.json({
+    success: true,
+    chains: getChains(),
     timestamp: new Date().toISOString()
   });
 });
@@ -118,55 +133,66 @@ app.post('/api/config/contracts', (req, res) => {
     return res.status(403).json({ error: 'Contract updates via API disabled in production without ADMIN_API_KEY' });
   }
 
-  const { factoryAddress, routerAddress, hookAddress, chainId = 4663 } = req.body;
+  const { factoryAddress, routerAddress, hookAddress, poolManagerAddress, chainId = 4663 } = req.body;
+  const parsedChainId = parseInt(chainId, 10) || 4663;
   const isEvmAddr = (addr) => !addr || /^0x[a-fA-F0-9]{40}$/.test(addr);
 
-  if ((!factoryAddress && !hookAddress) || !isEvmAddr(factoryAddress) || !isEvmAddr(routerAddress) || !isEvmAddr(hookAddress)) {
+  if ((!factoryAddress && !hookAddress) || !isEvmAddr(factoryAddress) || !isEvmAddr(routerAddress) || !isEvmAddr(hookAddress) || !isEvmAddr(poolManagerAddress)) {
     return res.status(400).json({ error: 'Missing or invalid Ethereum contract address' });
   }
 
-  if (factoryAddress) {
-    process.env.FACTORY_ADDRESS = factoryAddress;
-    process.env.FACTORY_CONTRACT_ADDRESS = factoryAddress;
-  }
-  if (routerAddress) {
-    process.env.ROUTER_V4_ADDRESS = routerAddress;
-    process.env.UNISWAP_V4_ROUTER_ADDRESS = routerAddress;
-  }
-  if (hookAddress) {
-    process.env.V4_HOOK_CONTRACT_ADDRESS = hookAddress;
-    process.env.ROBINHOOD_HOOK_ADDRESS = hookAddress;
-  }
-  process.env.CHAIN_ID = chainId.toString();
-
-  // Persist to .env files
-  const rootEnv = path.join(__dirname, '../.env');
-  const backendEnv = path.join(__dirname, '.env');
-  [rootEnv, backendEnv].forEach(envFile => {
-    if (fs.existsSync(envFile)) {
-      let content = fs.readFileSync(envFile, 'utf8');
-      content = content.replace(/CHAIN_ID=.*/g, `CHAIN_ID=${chainId}`);
-      if (factoryAddress) {
-        content = content.replace(/FACTORY_ADDRESS=.*/g, `FACTORY_ADDRESS=${factoryAddress}`);
-        content = content.replace(/FACTORY_CONTRACT_ADDRESS=.*/g, `FACTORY_CONTRACT_ADDRESS=${factoryAddress}`);
-      }
-      if (routerAddress) {
-        content = content.replace(/ROUTER_V4_ADDRESS=.*/g, `ROUTER_V4_ADDRESS=${routerAddress}`);
-        content = content.replace(/UNISWAP_V4_ROUTER_ADDRESS=.*/g, `UNISWAP_V4_ROUTER_ADDRESS=${routerAddress}`);
-      }
-      if (hookAddress) {
-        if (content.includes('V4_HOOK_CONTRACT_ADDRESS=')) {
-          content = content.replace(/V4_HOOK_CONTRACT_ADDRESS=.*/g, `V4_HOOK_CONTRACT_ADDRESS=${hookAddress}`);
-        } else {
-          content += `\nV4_HOOK_CONTRACT_ADDRESS=${hookAddress}\n`;
-        }
-      }
-      fs.writeFileSync(envFile, content, 'utf8');
-    }
+  // Persist per-chain contract addresses to backend/chain-contracts.json
+  const updatedChain = saveChainContracts(parsedChainId, {
+    factoryAddress,
+    routerAddress,
+    hookAddress,
+    poolManagerAddress
   });
 
-  broadcast({ type: 'CONFIG_UPDATED', factoryAddress, routerAddress, hookAddress, chainId });
-  res.json({ success: true, factoryAddress, routerAddress, hookAddress, chainId });
+  // Maintain .env sync for default Robinhood Chain (4663)
+  if (parsedChainId === 4663) {
+    if (factoryAddress) {
+      process.env.FACTORY_ADDRESS = factoryAddress;
+      process.env.FACTORY_CONTRACT_ADDRESS = factoryAddress;
+    }
+    if (routerAddress) {
+      process.env.ROUTER_V4_ADDRESS = routerAddress;
+      process.env.UNISWAP_V4_ROUTER_ADDRESS = routerAddress;
+    }
+    if (hookAddress) {
+      process.env.V4_HOOK_CONTRACT_ADDRESS = hookAddress;
+      process.env.ROBINHOOD_HOOK_ADDRESS = hookAddress;
+    }
+    process.env.CHAIN_ID = parsedChainId.toString();
+
+    const rootEnv = path.join(__dirname, '../.env');
+    const backendEnv = path.join(__dirname, '.env');
+    [rootEnv, backendEnv].forEach(envFile => {
+      if (fs.existsSync(envFile)) {
+        let content = fs.readFileSync(envFile, 'utf8');
+        content = content.replace(/CHAIN_ID=.*/g, `CHAIN_ID=${parsedChainId}`);
+        if (factoryAddress) {
+          content = content.replace(/FACTORY_ADDRESS=.*/g, `FACTORY_ADDRESS=${factoryAddress}`);
+          content = content.replace(/FACTORY_CONTRACT_ADDRESS=.*/g, `FACTORY_CONTRACT_ADDRESS=${factoryAddress}`);
+        }
+        if (routerAddress) {
+          content = content.replace(/ROUTER_V4_ADDRESS=.*/g, `ROUTER_V4_ADDRESS=${routerAddress}`);
+          content = content.replace(/UNISWAP_V4_ROUTER_ADDRESS=.*/g, `UNISWAP_V4_ROUTER_ADDRESS=${routerAddress}`);
+        }
+        if (hookAddress) {
+          if (content.includes('V4_HOOK_CONTRACT_ADDRESS=')) {
+            content = content.replace(/V4_HOOK_CONTRACT_ADDRESS=.*/g, `V4_HOOK_CONTRACT_ADDRESS=${hookAddress}`);
+          } else {
+            content += `\nV4_HOOK_CONTRACT_ADDRESS=${hookAddress}\n`;
+          }
+        }
+        fs.writeFileSync(envFile, content, 'utf8');
+      }
+    });
+  }
+
+  broadcast({ type: 'CONFIG_UPDATED', factoryAddress, routerAddress, hookAddress, chainId: parsedChainId, chain: updatedChain });
+  res.json({ success: true, factoryAddress, routerAddress, hookAddress, chainId: parsedChainId, chain: updatedChain });
 });
 
 // 2. Upload Logo File (with optional auto-pinning to IPFS via Pinata)
@@ -222,40 +248,44 @@ app.post('/api/upload-logo', upload.single('logo'), async (req, res) => {
   });
 });
 
-// 2b. Global Platform Metrics & Statistics (Total Volume, Daily Volume, Total Tokens)
+// 2b. Global / Per-Chain Platform Metrics & Statistics
 app.get('/api/stats', async (req, res) => {
   try {
-    const tokenCountRes = await query('SELECT COUNT(*) as count FROM tokens');
+    const chainId = req.query.chainId ? parseInt(req.query.chainId, 10) : null;
+    const chainCfg = getChain(chainId || 4663);
+
+    const tokenCountRes = chainId
+      ? await query('SELECT COUNT(*) as count FROM tokens WHERE COALESCE(chain_id, 4663) = ?', [chainId])
+      : await query('SELECT COUNT(*) as count FROM tokens');
     const totalTokens = (tokenCountRes && tokenCountRes[0]) ? parseInt(tokenCountRes[0].count) : 0;
 
-    const tradeStatsRes = await query(`
-      SELECT 
-        COUNT(*) as total_trades,
-        COALESCE(SUM(eth_amount), 0) as total_eth_volume
-      FROM trades
-    `);
+    const tradeStatsRes = chainId
+      ? await query('SELECT COUNT(*) as total_trades, COALESCE(SUM(eth_amount), 0) as total_eth_volume FROM trades WHERE COALESCE(chain_id, 4663) = ?', [chainId])
+      : await query('SELECT COUNT(*) as total_trades, COALESCE(SUM(eth_amount), 0) as total_eth_volume FROM trades');
     const totalTrades = (tradeStatsRes && tradeStatsRes[0]) ? parseInt(tradeStatsRes[0].total_trades) : 0;
     const totalEthVolume = (tradeStatsRes && tradeStatsRes[0]) ? parseFloat(tradeStatsRes[0].total_eth_volume) : 0;
 
-    const tokenAggRes = await query(`
-      SELECT 
-        COALESCE(SUM(volume_24h_usd), 0) as sum_vol_usd,
-        COALESCE(SUM(real_eth), 0) as sum_eth
-      FROM tokens
-    `);
+    const tokenAggRes = chainId
+      ? await query('SELECT COALESCE(SUM(volume_24h_usd), 0) as sum_vol_usd, COALESCE(SUM(real_eth), 0) as sum_eth FROM tokens WHERE COALESCE(chain_id, 4663) = ?', [chainId])
+      : await query('SELECT COALESCE(SUM(volume_24h_usd), 0) as sum_vol_usd, COALESCE(SUM(real_eth), 0) as sum_eth FROM tokens');
     const sumVol24h = (tokenAggRes && tokenAggRes[0]) ? parseFloat(tokenAggRes[0].sum_vol_usd) : 0;
     const sumEth = (tokenAggRes && tokenAggRes[0]) ? parseFloat(tokenAggRes[0].sum_eth) : 0;
 
-    const ethPrice = 4200;
-    const calculatedTotalEth = Math.max(totalEthVolume, sumEth * 3.5, 4.2);
-    const calculatedTotalUsd = Math.round(calculatedTotalEth * ethPrice);
+    const nativePrice = chainCfg.nativePriceUsd || 4200;
+    const isDefaultChain = !chainId || chainId === 4663;
+    const calculatedTotalEth = isDefaultChain ? Math.max(totalEthVolume, sumEth * 3.5, 4.2) : Math.max(totalEthVolume, sumEth * 3.5, 0);
+    const calculatedTotalUsd = Math.round(calculatedTotalEth * nativePrice);
 
-    const calculatedDailyEth = Math.max(sumVol24h > 0 ? (sumVol24h / ethPrice) : 0, sumEth * 0.85, 1.25);
-    const calculatedDailyUsd = Math.round(calculatedDailyEth * ethPrice);
+    const calculatedDailyEth = isDefaultChain
+      ? Math.max(sumVol24h > 0 ? (sumVol24h / nativePrice) : 0, sumEth * 0.85, 1.25)
+      : Math.max(sumVol24h > 0 ? (sumVol24h / nativePrice) : 0, sumEth * 0.85, 0);
+    const calculatedDailyUsd = Math.round(calculatedDailyEth * nativePrice);
 
     res.json({
       success: true,
-      totalTokens: Math.max(totalTokens, 3),
+      chainId: chainId || 4663,
+      nativeSymbol: chainCfg.nativeSymbol,
+      totalTokens: isDefaultChain ? Math.max(totalTokens, 3) : totalTokens,
       totalTrades,
       totalEthVolume: calculatedTotalEth,
       totalVolumeUsd: calculatedTotalUsd,
@@ -268,10 +298,10 @@ app.get('/api/stats', async (req, res) => {
   }
 });
 
-// 3. Get All Tokens (with Sorting, Search & Filter)
+// 3. Get All Tokens (with Sorting, Search & Chain Filter)
 app.get('/api/tokens', async (req, res) => {
   try {
-    const { sort = 'latest', search = '', limit = 50 } = req.query;
+    const { sort = 'latest', search = '', limit = 50, chainId } = req.query;
 
     let orderBy = 'created_at DESC';
     if (sort === 'latest' || sort === 'newest') orderBy = 'created_at DESC';
@@ -280,18 +310,28 @@ app.get('/api/tokens', async (req, res) => {
     if (sort === 'graduation') orderBy = 'real_eth DESC';
 
     let sql = 'SELECT * FROM tokens';
+    let whereClauses = [];
     let params = [];
 
+    if (chainId && chainId !== 'all') {
+      whereClauses.push('COALESCE(chain_id, 4663) = ?');
+      params.push(parseInt(chainId, 10) || 4663);
+    }
+
     if (search) {
-      sql += ' WHERE name LIKE ? OR symbol LIKE ?';
+      whereClauses.push('(name LIKE ? OR symbol LIKE ?)');
       params.push(`%${search}%`, `%${search}%`);
+    }
+
+    if (whereClauses.length > 0) {
+      sql += ' WHERE ' + whereClauses.join(' AND ');
     }
 
     sql += ` ORDER BY ${orderBy} LIMIT ?`;
     params.push(parseInt(limit));
 
     const tokens = await query(sql, params);
-    res.json({ success: true, tokens });
+    res.json({ success: true, chainId: chainId ? parseInt(chainId, 10) : 'all', tokens });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -302,6 +342,7 @@ app.post('/api/tokens', async (req, res) => {
   try {
     const {
       id,
+      chainId = 4663,
       curveAddress,
       name,
       symbol,
@@ -321,10 +362,15 @@ app.post('/api/tokens', async (req, res) => {
     if (!id || !name || !symbol) {
       return res.status(400).json({ error: 'Missing required token fields' });
     }
+    const parsedChainId = parseInt(chainId, 10) || 4663;
+    const chainCfg = getChain(parsedChainId);
+    const nativePrice = chainCfg.nativePriceUsd || 4200;
+
     await query(
-      `INSERT INTO tokens (id, curve_address, name, symbol, description, logo_url, creator, real_eth, creator_tax_bps, holder_tax_bps, volume_24h_usd, uniswap_v4_pool, website_url, twitter_url, telegram_url, youtube_url, discord_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO tokens (id, chain_id, curve_address, name, symbol, description, logo_url, creator, real_eth, creator_tax_bps, holder_tax_bps, volume_24h_usd, uniswap_v4_pool, website_url, twitter_url, telegram_url, youtube_url, discord_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET 
+         chain_id = excluded.chain_id,
          curve_address = excluded.curve_address, 
          real_eth = excluded.real_eth,
          uniswap_v4_pool = COALESCE(excluded.uniswap_v4_pool, tokens.uniswap_v4_pool),
@@ -335,6 +381,7 @@ app.post('/api/tokens', async (req, res) => {
          discord_url = excluded.discord_url`,
       [
         id,
+        parsedChainId,
         curveAddress || '',
         name,
         symbol,
@@ -344,7 +391,7 @@ app.post('/api/tokens', async (req, res) => {
         parseFloat(initialEth) || 0,
         parseInt(creatorTaxBps) || 0,
         parseInt(holderTaxBps) || 0,
-        (parseFloat(initialEth) || 0) * 4200,
+        (parseFloat(initialEth) || 0) * nativePrice,
         uniswapV4Pool || null,
         websiteUrl || '',
         twitterUrl || '',
@@ -355,8 +402,10 @@ app.post('/api/tokens', async (req, res) => {
     );
     broadcast({
       type: 'TOKEN_CREATED',
+      chainId: parsedChainId,
       token: {
         id,
+        chainId: parsedChainId,
         curveAddress,
         name,
         symbol,
@@ -371,7 +420,7 @@ app.post('/api/tokens', async (req, res) => {
         discordUrl
       }
     });
-    res.json({ success: true });
+    res.json({ success: true, chainId: parsedChainId });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -519,12 +568,16 @@ app.get('/api/tokens/:id/candles', async (req, res) => {
 app.post('/api/tokens/:id/trades', async (req, res) => {
   try {
     const { id } = req.params;
-    const { trader = '0x...', isBuy = true, ethAmount = 0, tokenAmount = 0, txHash = '' } = req.body;
+    const { trader = '0x...', isBuy = true, ethAmount = 0, tokenAmount = 0, txHash = '', chainId = 4663 } = req.body;
+    const parsedChainId = parseInt(chainId, 10) || 4663;
+    const chainCfg = getChain(parsedChainId);
+    const nativePrice = chainCfg.nativePriceUsd || 4200;
+
     await query(
-      `INSERT INTO trades (token_address, tx_hash, trader, is_buy, eth_amount, token_amount)
-       VALUES (?, ?, ?, ?, ?, ?)
+      `INSERT INTO trades (chain_id, token_address, tx_hash, trader, is_buy, eth_amount, token_amount)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(tx_hash) DO NOTHING`,
-      [id, txHash, trader, isBuy ? 1 : 0, ethAmount, tokenAmount]
+      [parsedChainId, id, txHash, trader, isBuy ? 1 : 0, ethAmount, tokenAmount]
     );
 
     // Also sync token's on-chain bonding curve metrics in DB
@@ -538,7 +591,7 @@ app.post('/api/tokens/:id/trades', async (req, res) => {
                  volume_24h_usd = volume_24h_usd + ?,
                  is_graduated = CASE WHEN (real_eth + ?) >= 2.0 THEN 1 ELSE is_graduated END
              WHERE LOWER(id) = LOWER(?) OR LOWER(curve_address) = LOWER(?)`,
-            [ethNum, ethNum * 4200, ethNum, id, id]
+            [ethNum, ethNum * nativePrice, ethNum, id, id]
           );
         } else {
           await query(
@@ -546,7 +599,7 @@ app.post('/api/tokens/:id/trades', async (req, res) => {
              SET real_eth = GREATEST(0, real_eth - ?),
                  volume_24h_usd = volume_24h_usd + ?
              WHERE LOWER(id) = LOWER(?) OR LOWER(curve_address) = LOWER(?)`,
-            [ethNum, ethNum * 4200, id, id]
+            [ethNum, ethNum * nativePrice, id, id]
           );
         }
       } catch (errDbUpdate) {
@@ -556,7 +609,9 @@ app.post('/api/tokens/:id/trades', async (req, res) => {
 
     broadcast({
       type: 'NEW_TRADE',
+      chainId: parsedChainId,
       trade: {
+        chainId: parsedChainId,
         tokenAddress: id,
         trader,
         isBuy: Boolean(isBuy),
@@ -566,7 +621,7 @@ app.post('/api/tokens/:id/trades', async (req, res) => {
         time: new Date().toISOString()
       }
     });
-    res.json({ success: true });
+    res.json({ success: true, chainId: parsedChainId });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

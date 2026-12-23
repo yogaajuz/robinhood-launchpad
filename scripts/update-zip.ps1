@@ -1,4 +1,4 @@
-Add-Type -AssemblyName System.IO.Compression
+﻿Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $zipPath = (Resolve-Path (Join-Path $PSScriptRoot "..\namecheap-deploy.zip")).Path
@@ -16,6 +16,9 @@ $files = @(
     @{ Local = "frontend\deploy.html"; Entry = "frontend/deploy.html" },
     @{ Local = "backend\server.js"; Entry = "backend/server.js" },
     @{ Local = "backend\indexer.js"; Entry = "backend/indexer.js" },
+    @{ Local = "backend\chains.js"; Entry = "backend/chains.js" },
+    @{ Local = "backend\db.js"; Entry = "backend/db.js" },
+    @{ Local = "backend\schema.sql"; Entry = "backend/schema.sql" },
     @{ Local = "trades.php"; Entry = "trades.php" },
     @{ Local = "socials.php"; Entry = "socials.php" },
     @{ Local = "upload.php"; Entry = "upload.php" },

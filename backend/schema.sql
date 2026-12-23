@@ -4,6 +4,7 @@
 -- 1. Tokens Registry Table
 CREATE TABLE IF NOT EXISTS tokens (
     id VARCHAR(66) PRIMARY KEY,                  -- Token contract address (0x...)
+    chain_id INTEGER DEFAULT 4663,               -- EVM Chain ID (4663, 8453, 42161, 56, 1, 137, 999)
     curve_address VARCHAR(66) NOT NULL,          -- Bonding curve contract address
     name VARCHAR(64) NOT NULL,                   -- Token name (e.g. "GameStop 2.0")
     symbol VARCHAR(16) NOT NULL,                 -- Token ticker (e.g. "GME2")
@@ -29,6 +30,7 @@ CREATE TABLE IF NOT EXISTS tokens (
 -- 2. Real-time Trades Table (The Live Tape)
 CREATE TABLE IF NOT EXISTS trades (
     id SERIAL PRIMARY KEY,
+    chain_id INTEGER DEFAULT 4663,
     token_address VARCHAR(66) REFERENCES tokens(id) ON DELETE CASCADE,
     tx_hash VARCHAR(66) NOT NULL UNIQUE,
     trader VARCHAR(42) NOT NULL,
@@ -44,6 +46,7 @@ CREATE TABLE IF NOT EXISTS trades (
 -- 3. Candlesticks Table (For Live TradingView Charts)
 CREATE TABLE IF NOT EXISTS candles (
     id SERIAL PRIMARY KEY,
+    chain_id INTEGER DEFAULT 4663,
     token_address VARCHAR(66) REFERENCES tokens(id) ON DELETE CASCADE,
     timeframe VARCHAR(8) NOT NULL,               -- '1m', '5m', '15m', '1h', '1d'
     open_price NUMERIC(38, 18) NOT NULL,
@@ -58,6 +61,7 @@ CREATE TABLE IF NOT EXISTS candles (
 -- 4. Community Comments Table
 CREATE TABLE IF NOT EXISTS comments (
     id SERIAL PRIMARY KEY,
+    chain_id INTEGER DEFAULT 4663,
     token_address VARCHAR(66) REFERENCES tokens(id) ON DELETE CASCADE,
     user_address VARCHAR(42) NOT NULL,
     content TEXT NOT NULL,

@@ -86,15 +86,21 @@ async function initDatabase() {
     const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
     await pgPool.query(schemaSql);
 
-    // Auto-migrate social columns if table already exists in PostgreSQL
+    // Auto-migrate social & multichain columns if tables already exist in PostgreSQL
     try {
       await pgPool.query(`
+        ALTER TABLE tokens ADD COLUMN IF NOT EXISTS chain_id INTEGER DEFAULT 4663;
         ALTER TABLE tokens ADD COLUMN IF NOT EXISTS uniswap_v4_pool VARCHAR(66);
         ALTER TABLE tokens ADD COLUMN IF NOT EXISTS website_url VARCHAR(255);
         ALTER TABLE tokens ADD COLUMN IF NOT EXISTS twitter_url VARCHAR(255);
         ALTER TABLE tokens ADD COLUMN IF NOT EXISTS telegram_url VARCHAR(255);
         ALTER TABLE tokens ADD COLUMN IF NOT EXISTS youtube_url VARCHAR(255);
         ALTER TABLE tokens ADD COLUMN IF NOT EXISTS discord_url VARCHAR(255);
+        ALTER TABLE trades ADD COLUMN IF NOT EXISTS chain_id INTEGER DEFAULT 4663;
+        ALTER TABLE candles ADD COLUMN IF NOT EXISTS chain_id INTEGER DEFAULT 4663;
+        ALTER TABLE comments ADD COLUMN IF NOT EXISTS chain_id INTEGER DEFAULT 4663;
+        CREATE INDEX IF NOT EXISTS idx_tokens_chain ON tokens(chain_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_trades_chain ON trades(chain_id, timestamp DESC);
       `);
     } catch (migErr) {
       console.warn("Postgres migration notice:", migErr.message);
@@ -104,6 +110,7 @@ async function initDatabase() {
     await query(`
       CREATE TABLE IF NOT EXISTS tokens (
         id TEXT PRIMARY KEY,
+        chain_id INTEGER DEFAULT 4663,
         curve_address TEXT NOT NULL,
         name TEXT NOT NULL,
         symbol TEXT NOT NULL,
@@ -134,10 +141,16 @@ async function initDatabase() {
         await query(`ALTER TABLE tokens ADD COLUMN ${c} TEXT`);
       } catch (e) {}
     }
+    for (const tbl of ['tokens', 'trades', 'candles', 'comments']) {
+      try {
+        await query(`ALTER TABLE ${tbl} ADD COLUMN chain_id INTEGER DEFAULT 4663`);
+      } catch (e) {}
+    }
 
     await query(`
       CREATE TABLE IF NOT EXISTS trades (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chain_id INTEGER DEFAULT 4663,
         token_address TEXT NOT NULL,
         tx_hash TEXT UNIQUE NOT NULL,
         trader TEXT NOT NULL,
@@ -154,6 +167,7 @@ async function initDatabase() {
     await query(`
       CREATE TABLE IF NOT EXISTS candles (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chain_id INTEGER DEFAULT 4663,
         token_address TEXT NOT NULL,
         timeframe TEXT NOT NULL,
         open_price REAL NOT NULL,
@@ -169,6 +183,7 @@ async function initDatabase() {
     await query(`
       CREATE TABLE IF NOT EXISTS comments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chain_id INTEGER DEFAULT 4663,
         token_address TEXT NOT NULL,
         user_address TEXT NOT NULL,
         content TEXT NOT NULL,

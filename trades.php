@@ -35,17 +35,25 @@ function saveTradesData($file, $data) {
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $data = getTradesData($tradesFile);
 
-    // Platform Overview Stats
+    // Platform Overview Stats (supports optional chain_id filter)
     if (isset($_GET['stats']) || (isset($_GET['action']) && $_GET['action'] === 'stats')) {
+        $chainFilter = isset($_GET['chain_id']) ? intval($_GET['chain_id']) : (isset($_GET['chainId']) ? intval($_GET['chainId']) : null);
         $totalTrades = 0;
         $totalEth = 0.0;
         $dailyEth = 0.0;
+        $matchedTokens = 0;
         $now = time();
         $oneDayAgo = $now - 86400;
 
         foreach ($data as $tKey => $tradeList) {
             if (is_array($tradeList)) {
+                $tokenHasMatch = false;
                 foreach ($tradeList as $tr) {
+                    $trChain = isset($tr['chain_id']) ? intval($tr['chain_id']) : 4663;
+                    if ($chainFilter && $trChain !== $chainFilter) {
+                        continue;
+                    }
+                    $tokenHasMatch = true;
                     $totalTrades++;
                     $eth = isset($tr['eth_amount']) ? floatval($tr['eth_amount']) : 0.0;
                     $totalEth += $eth;
@@ -54,16 +62,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
                         $dailyEth += $eth;
                     }
                 }
+                if ($tokenHasMatch) {
+                    $matchedTokens++;
+                }
             }
         }
 
-        $ethPrice = 4200;
-        $finalTotalEth = max($totalEth, 4.2);
-        $finalDailyEth = max($dailyEth, 1.25);
+        $chainPrices = [4663 => 4200, 8453 => 3200, 42161 => 3200, 56 => 600, 1 => 3200, 137 => 0.5, 999 => 25];
+        $ethPrice = ($chainFilter && isset($chainPrices[$chainFilter])) ? $chainPrices[$chainFilter] : 4200;
+        $isDefault = (!$chainFilter || $chainFilter === 4663);
+        $finalTotalEth = $isDefault ? max($totalEth, 4.2) : $totalEth;
+        $finalDailyEth = $isDefault ? max($dailyEth, 1.25) : $dailyEth;
 
         echo json_encode([
             'success' => true,
-            'totalTokens' => max(count($data), 3),
+            'chainId' => $chainFilter ?: 4663,
+            'totalTokens' => $isDefault ? max($matchedTokens, count($data), 3) : $matchedTokens,
             'totalTrades' => $totalTrades,
             'totalEthVolume' => $finalTotalEth,
             'totalVolumeUsd' => round($finalTotalEth * $ethPrice),
@@ -184,7 +198,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $ethAmount = isset($body['ethAmount']) ? abs(floatval($body['ethAmount'])) : (isset($body['eth']) ? abs(floatval($body['eth'])) : 0);
     $tokenAmount = isset($body['tokenAmount']) ? abs(floatval($body['tokenAmount'])) : (isset($body['tokens']) ? abs(floatval($body['tokens'])) : 0);
 
+    $chainId = isset($body['chainId']) ? intval($body['chainId']) : (isset($body['chain_id']) ? intval($body['chain_id']) : 4663);
+
     $tradeEntry = [
+        'chain_id' => $chainId > 0 ? $chainId : 4663,
         'tx_hash' => $txHash,
         'trader' => $trader,
         'is_buy' => isset($body['isBuy']) ? (bool)$body['isBuy'] : (isset($body['is_buy']) ? (bool)$body['is_buy'] : (isset($body['type']) && $body['type'] === 'buy')),
