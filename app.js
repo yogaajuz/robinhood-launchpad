@@ -162,16 +162,18 @@ function loadSavedChainOverrides() {
 }
 loadSavedChainOverrides();
 
+const VISIBLE_CHAIN_IDS = [4663, 56];
+
 function resolveInitialChainId() {
   try {
     const params = new URLSearchParams(window.location.search);
     const paramChain = Number(params.get('chain'));
-    if (paramChain && SUPPORTED_CHAINS[paramChain]) {
+    if (paramChain && VISIBLE_CHAIN_IDS.includes(paramChain) && SUPPORTED_CHAINS[paramChain]) {
       localStorage.setItem(CHAIN_STORAGE_KEY, String(paramChain));
       return paramChain;
     }
     const saved = Number(localStorage.getItem(CHAIN_STORAGE_KEY));
-    if (saved && SUPPORTED_CHAINS[saved]) return saved;
+    if (saved && VISIBLE_CHAIN_IDS.includes(saved) && SUPPORTED_CHAINS[saved]) return saved;
   } catch (e) {}
   return 4663;
 }
@@ -249,7 +251,7 @@ function renderChainSelector() {
   const listEl = document.getElementById('chainDropdownList');
   if (!listEl) return;
 
-  const orderedIds = [4663, 8453, 42161, 56, 1, 137, 999];
+  const orderedIds = VISIBLE_CHAIN_IDS;
   listEl.innerHTML = orderedIds.map((cid) => {
     const c = SUPPORTED_CHAINS[cid];
     const active = cid === ACTIVE_CHAIN_ID;
@@ -1993,7 +1995,7 @@ async function connectWallet() {
 
       window.ethereum.on("chainChanged", (hexChainId) => {
         const nextId = parseInt(hexChainId, 16);
-        if (SUPPORTED_CHAINS[nextId] && nextId !== ACTIVE_CHAIN_ID) {
+        if (VISIBLE_CHAIN_IDS.includes(nextId) && SUPPORTED_CHAINS[nextId] && nextId !== ACTIVE_CHAIN_ID) {
           switchActiveChain(nextId, { skipWalletPrompt: true });
         } else if (nextId === ACTIVE_CHAIN_ID) {
           refreshUserWalletData();
