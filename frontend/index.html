@@ -223,7 +223,7 @@
           </div>
           <div class="text-[11px] text-gray-400 mt-2 flex items-center gap-1 font-medium">
             <span class="text-purple-400 font-semibold">100% Fair Launch</span>
-            <span>• Anti-Sniper & 2.0 ETH Target</span>
+            <span>• Anti-Sniper & 2.0 <span class="native-symbol-text">ETH</span> Target</span>
           </div>
         </div>
 
@@ -237,7 +237,7 @@
         <div class="rounded-2xl bg-[#121722] border border-[#1E2638] hover:border-gray-700/80 p-4 flex items-center gap-3.5 shadow-md transition">
           <div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-xl shrink-0">🎯</div>
           <div>
-            <div class="text-xs font-bold text-white">2.00 ETH Target</div>
+            <div class="text-xs font-bold text-white">2.00 <span class="native-symbol-text">ETH</span> Target</div>
             <div class="text-[11px] text-gray-400">Automated Uniswap v4 LP seeding & permanent burn</div>
           </div>
         </div>
@@ -245,8 +245,8 @@
         <div class="rounded-2xl bg-[#121722] border border-[#1E2638] hover:border-gray-700/80 p-4 flex items-center gap-3.5 shadow-md transition">
           <div class="w-10 h-10 rounded-xl bg-cyan-500/10 flex items-center justify-center text-xl shrink-0">💎</div>
           <div>
-            <div class="text-xs font-bold text-white">ETH Reflection Dividends</div>
-            <div class="text-[11px] text-gray-400">Earn continuous native ETH dividends from trading volume</div>
+            <div class="text-xs font-bold text-white"><span class="native-symbol-text">ETH</span> Reflection Dividends</div>
+            <div class="text-[11px] text-gray-400">Earn continuous native <span class="native-symbol-text">ETH</span> dividends from trading volume</div>
           </div>
         </div>
 
@@ -263,7 +263,7 @@
       <div class="mb-14">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
-            <h2 class="text-lg font-bold text-white">Explore Robinhood Coins (2 ETH Target)</h2>
+            <h2 class="text-lg font-bold text-white">Explore Coins (2 <span class="native-symbol-text">ETH</span> Target)</h2>
             <p class="text-xs text-gray-400">Click any coin card to view chart, buy/sell, and claim reflection dividends</p>
           </div>
 
@@ -490,7 +490,7 @@
             </div>
             <div class="flex justify-between">
               <span>Estimated Gas (Robinhood L2):</span>
-              <span class="font-mono text-[#00C805]">~0.00008 ETH (~$0.33)</span>
+              <span class="font-mono text-[#00C805]">~0.00008 <span class="native-symbol-text">ETH</span></span>
             </div>
           </div>
 
@@ -526,7 +526,7 @@
           <div class="text-[11px] text-gray-300 mt-3 bg-[#0E131E] p-3 rounded-xl border border-[#1E2638] leading-relaxed flex items-start gap-2">
             <span class="text-base">🦄</span>
             <div>
-              <b>Automated Uniswap v4 Migration:</b> When this curve hits <b>2.00 ETH</b>, the contract triggers Uniswap v4 pool initialization, seeds 200M tokens + ETH full-range liquidity, and burns LP tokens permanently.
+              <b>Automated Uniswap v4 Migration:</b> When this curve hits <b>2.00 <span class="native-symbol-text">ETH</span></b>, the contract triggers Uniswap v4 pool initialization, seeds 200M tokens + <span class="native-symbol-text">ETH</span> full-range liquidity, and burns LP tokens permanently.
             </div>
           </div>
         </div>
@@ -761,7 +761,7 @@
         <h3 class="text-lg font-extrabold text-white">Fair Launch into Uniswap v4</h3>
       </div>
       <p class="text-xs text-gray-400 mb-4">
-        Deploy with a <b>2.0 ETH bonding curve target</b>. Upload your token's logo, set tax models, and graduate into <b>Uniswap v4</b>.
+        Deploy with a <b>2.0 <span class="native-symbol-text">ETH</span> bonding curve target</b>. Upload your token's logo, set tax models, and graduate into <b>Uniswap v4</b>.
       </p>
 
       <form onsubmit="handleCreateTokenSubmit(event)" novalidate class="space-y-4 text-xs">
@@ -925,12 +925,12 @@
         <div class="p-3.5 bg-[#0E131E] rounded-2xl border border-[#1E2638]">
           <div class="flex items-center justify-between mb-1">
             <label class="block text-gray-300 font-semibold text-xs">Sniper Defense (Optional Initial Buy)</label>
-            <span class="text-[10px] font-mono-num text-[#00C805] bg-[#00C805]/10 px-1.5 py-0.5 rounded border border-[#00C805]/20 font-bold">Min 0.0001 ETH</span>
+            <span class="text-[10px] font-mono-num text-[#00C805] bg-[#00C805]/10 px-1.5 py-0.5 rounded border border-[#00C805]/20 font-bold">Min 0.0001 <span class="native-symbol-text">ETH</span></span>
           </div>
-          <p class="text-[11px] text-gray-500 mb-2">Buy tokens in the same deployment transaction to defend against frontrunners and snipers (Minimum 0.0001 ETH).</p>
+          <p class="text-[11px] text-gray-500 mb-2">Buy tokens in the same deployment transaction to defend against frontrunners and snipers (Minimum 0.0001 <span class="native-symbol-text">ETH</span>).</p>
           <div class="flex items-center gap-2 p-2 bg-[#080B10] rounded-xl border border-[#1E2638] focus-within:border-[#00C805] transition">
             <input id="newTokenDevBuy" type="number" step="any" min="0" placeholder="0.0001" oninput="updateDevBuyEstimate()" class="w-full bg-transparent text-sm font-mono-num font-bold text-white focus:outline-none">
-            <span class="text-xs font-mono font-bold text-gray-400 shrink-0">ETH</span>
+            <span class="native-symbol-text text-xs font-mono font-bold text-gray-400 shrink-0">ETH</span>
           </div>
           <div id="devBuyEstimateBox" class="hidden mt-2 p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 font-mono flex items-center justify-between">
             <span class="flex items-center gap-1.5"><span>🛡️</span> <span>Tokens Received in Wallet:</span></span>
@@ -938,13 +938,13 @@
           </div>
           <div class="flex items-center gap-1.5 mt-2 flex-wrap">
             <button type="button" onclick="setDevBuyPreset(0.0001)" class="px-2 py-0.5 rounded-lg bg-[#121722] hover:bg-[#161D2B] border border-[#1E2638] hover:border-[#00C805]/50 text-[10px] font-mono-num text-gray-300 hover:text-white transition cursor-pointer">
-              0.0001 ETH (Min)
+              0.0001 <span class="native-symbol-text">ETH</span> (Min)
             </button>
             <button type="button" onclick="setDevBuyPreset(0.001)" class="px-2 py-0.5 rounded-lg bg-[#121722] hover:bg-[#161D2B] border border-[#1E2638] hover:border-[#00C805]/50 text-[10px] font-mono-num text-gray-300 hover:text-white transition cursor-pointer">
-              0.001 ETH
+              0.001 <span class="native-symbol-text">ETH</span>
             </button>
             <button type="button" onclick="setDevBuyPreset(0.01)" class="px-2 py-0.5 rounded-lg bg-[#121722] hover:bg-[#161D2B] border border-[#1E2638] hover:border-[#00C805]/50 text-[10px] font-mono-num text-gray-300 hover:text-white transition cursor-pointer">
-              0.01 ETH
+              0.01 <span class="native-symbol-text">ETH</span>
             </button>
             <button type="button" onclick="setDevBuyPreset(0)" class="px-2 py-0.5 rounded-lg bg-[#121722] hover:bg-[#161D2B] border border-[#1E2638] text-[10px] font-mono text-gray-400 hover:text-white transition cursor-pointer">
               Clear

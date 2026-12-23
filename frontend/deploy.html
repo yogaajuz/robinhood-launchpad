@@ -94,7 +94,7 @@
         </div>
         <div class="flex justify-between text-gray-400">
           <span>Graduation Target:</span>
-          <span class="font-bold text-purple-400 font-mono">2.00 ETH</span>
+          <span id="deployGradTarget" class="font-bold text-purple-400 font-mono">2.00 ETH</span>
         </div>
         <div class="flex justify-between text-gray-400">
           <span>DEX Migration:</span>
@@ -288,6 +288,8 @@
       if (feeLabel) feeLabel.innerText = `Upfront Token Creation Fee (${sym})`;
       const feeInput = document.getElementById('creationFeeInput');
       if (feeInput) feeInput.value = ACTIVE_DEPLOY_CHAIN.defaultFee || '0.005';
+      const gradTarget = document.getElementById('deployGradTarget');
+      if (gradTarget) gradTarget.innerText = `2.00 ${sym}`;
       const swBtn = document.getElementById('switchNetworkBtn');
       if (swBtn) swBtn.innerText = `Switch to ${ACTIVE_DEPLOY_CHAIN.chainName} (${ACTIVE_DEPLOY_CHAIN.id})`;
       const backLink = document.getElementById('openLaunchpadBackLink');
@@ -615,7 +617,7 @@
 
         const creationFeeEth = document.getElementById("creationFeeInput")?.value || "0.005";
         const creationFeeWei = ethers.parseEther(creationFeeEth.toString());
-        addLog(`Upfront Creation Fee: ${creationFeeEth} ETH (${creationFeeWei} wei)`);
+        addLog(`Upfront Creation Fee: ${creationFeeEth} ${ACTIVE_DEPLOY_CHAIN.nativeCurrency.symbol} (${creationFeeWei} wei)`);
 
         // Load fresh compiled artifact from server if available
         let factoryAbi = artifacts.RobinhoodTokenFactory.abi;

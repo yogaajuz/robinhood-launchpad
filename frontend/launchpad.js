@@ -275,6 +275,14 @@ function toggleChainDropdown(event) {
   if (event) event.stopPropagation();
   const menu = document.getElementById('chainDropdownMenu');
   if (!menu) return;
+  document.querySelectorAll('.native-symbol-text').forEach((el) => {
+    el.innerText = sym;
+  });
+
+  if (typeof setSwapMode === 'function') {
+    setSwapMode(typeof swapMode !== 'undefined' ? swapMode : 'buy');
+  }
+
   renderChainSelector();
   menu.classList.toggle('hidden');
 }
@@ -325,6 +333,14 @@ function updateChainUIElements() {
       if (n2) n2.innerText = `${chain.chainName} (Chain ID ${chain.id})`;
       if (btn) btn.href = `deploy.html?chain=${chain.id}`;
     }
+  }
+
+  document.querySelectorAll('.native-symbol-text').forEach((el) => {
+    el.innerText = sym;
+  });
+
+  if (typeof setSwapMode === 'function') {
+    setSwapMode(typeof swapMode !== 'undefined' ? swapMode : 'buy');
   }
 
   renderChainSelector();
@@ -1317,14 +1333,15 @@ function getCurveMath(realEthOrToken, maybeGraduated = false) {
     visualBarWidth = Math.max(1.8, Number(progressPercent.toFixed(2)));
   }
 
+  const sym = getNativeSymbol();
   const remainingEth = Math.max(0, target - realEth);
   const remainingEthFormatted = isGraduated 
-    ? '0.00 ETH (Graduated)' 
-    : `${remainingEth < 0.01 && remainingEth > 0 ? remainingEth.toFixed(4) : remainingEth.toFixed(2)} ETH`;
+    ? `0.00 ${sym} (Graduated)` 
+    : `${remainingEth < 0.01 && remainingEth > 0 ? remainingEth.toFixed(4) : remainingEth.toFixed(2)} ${sym}`;
 
   const raisedEthFormatted = isGraduated
-    ? `${target.toFixed(2)} / ${target.toFixed(2)} ETH`
-    : `${realEth < 0.01 && realEth > 0 ? realEth.toFixed(4) : realEth.toFixed(2)} / ${target.toFixed(2)} ETH`;
+    ? `${target.toFixed(2)} / ${target.toFixed(2)} ${sym}`
+    : `${realEth < 0.01 && realEth > 0 ? realEth.toFixed(4) : realEth.toFixed(2)} / ${target.toFixed(2)} ${sym}`;
 
   const currentPriceEth = (currentTotalEth * currentTotalEth) / k;
 
@@ -2379,10 +2396,10 @@ function renderUserProfile() {
         <!-- Metric 1: ETH Balance -->
         <div class="rounded-2xl bg-[#121721]/80 border border-gray-800 p-4">
           <div class="text-[11px] uppercase tracking-wider text-gray-400 flex items-center gap-1.5">
-            <span>👛</span> <span>ETH Balance</span>
+            <span>👛</span> <span>${getNativeSymbol()} Balance</span>
           </div>
           <div class="text-base sm:text-xl font-black font-mono text-white mt-1">
-            ${ethBalance.toFixed(4)} ETH
+            ${ethBalance.toFixed(4)} ${getNativeSymbol()}
           </div>
           <div class="text-xs text-gray-400 font-mono mt-0.5">
             ~$${ethValueUsd.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
@@ -2398,7 +2415,7 @@ function renderUserProfile() {
             $${totalPortfolioUsd.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
           </div>
           <div class="text-xs text-gray-400 font-mono mt-0.5">
-            Tokens + ETH Combined
+            Tokens + ${getNativeSymbol()} Combined
           </div>
         </div>
 
@@ -2410,7 +2427,7 @@ function renderUserProfile() {
               ${totalDividendsEth > 0 ? `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>` : ''}
             </div>
             <div class="text-base sm:text-xl font-black font-mono text-cyan-300 mt-1">
-              ${totalDividendsEth.toFixed(4)} ETH
+              ${totalDividendsEth.toFixed(4)} ${getNativeSymbol()}
             </div>
             <div class="text-xs text-emerald-400 font-mono mt-0.5">
               ~$${totalDividendsUsd.toFixed(2)} USD Accrued
@@ -2448,17 +2465,17 @@ function renderUserProfile() {
             </div>
             <div>
               <div class="flex items-center gap-2">
-                <h4 class="text-sm sm:text-base font-extrabold text-white">Unclaimed ETH Reflection Dividends Ready!</h4>
+                <h4 class="text-sm sm:text-base font-extrabold text-white">Unclaimed ${getNativeSymbol()} Reflection Dividends Ready!</h4>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00C805]/20 text-[#00C805] border border-[#00C805]/30">Live</span>
               </div>
               <p class="text-xs text-gray-300 mt-0.5">
-                You have accrued <span class="font-mono font-bold text-cyan-300">${totalDividendsEth.toFixed(4)} ETH</span> (~$${totalDividendsUsd.toFixed(2)} USD) in passive reflection fees from trading volume on Robinhood Chain.
+                You have accrued <span class="font-mono font-bold text-cyan-300">${totalDividendsEth.toFixed(4)} ${getNativeSymbol()}</span> (~$${totalDividendsUsd.toFixed(2)} USD) in passive reflection fees from trading volume on ${getActiveChain().chainName}.
               </p>
             </div>
           </div>
           <button onclick="claimAllDividends()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 via-[#00C805] to-emerald-400 hover:opacity-95 text-black font-black text-xs shadow-lg shadow-cyan-500/30 flex items-center justify-center gap-2 transition cursor-pointer transform active:scale-95 shrink-0">
             <span>⚡</span>
-            <span>Claim All Dividends (${totalDividendsEth.toFixed(4)} ETH)</span>
+            <span>Claim All Dividends (${totalDividendsEth.toFixed(4)} ${getNativeSymbol()})</span>
           </button>
         </div>
       ` : ''}
@@ -2581,7 +2598,7 @@ function renderUserProfile() {
 
                   ${reward > 0 ? `
                     <button onclick="claimRewards('${t.curveAddress || ''}')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-400 via-[#00C805] to-emerald-400 hover:opacity-95 text-black font-extrabold text-xs shadow-md shadow-cyan-500/20 flex items-center gap-1.5 transition cursor-pointer animate-pulse" title="Claim ${reward.toFixed(5)} ETH in reflection dividends">
-                      <span>💎</span> <span>Claim Dividend (${reward.toFixed(4)} ETH)</span>
+                      <span>💎</span> <span>Claim Dividend (${reward.toFixed(4)} ${getNativeSymbol()})</span>
                     </button>
                   ` : ''}
 
@@ -2684,7 +2701,7 @@ function renderUserProfile() {
                       <span>💎</span> <span>Claimable Dividend</span>
                     </div>
                     <div class="text-sm font-black font-mono text-white mt-0.5">
-                      ${reward.toFixed(5)} ETH
+                      ${reward.toFixed(5)} ${getNativeSymbol()}
                     </div>
                     <div class="text-[10px] font-mono text-emerald-400">
                       ~$${rewardUsd} USD
@@ -3446,7 +3463,7 @@ function renderTradeHistory() {
         <div class="text-right">
           <div class="text-white font-medium flex items-center justify-end gap-1.5 font-mono-num">
             <span>${tokensFormatted} ${escapeHtml(ticker)}</span>
-            <span class="text-gray-400 text-[10px]">(${ethFormatted} ETH)</span>
+            <span class="text-gray-400 text-[10px]">(${ethFormatted} ${getNativeSymbol()})</span>
           </div>
           <div class="flex items-center justify-end gap-2 text-[10px] text-gray-500 mt-0.5">
             <span>${escapeHtml(trade.time || 'Just now')}</span>
@@ -4613,18 +4630,19 @@ function setSwapMode(mode) {
   const inputAmountElem = document.getElementById("swapInputAmount");
 
   const ticker = activeToken ? activeToken.ticker : "TOKEN";
+  const sym = getNativeSymbol();
 
   if (mode === "buy") {
     if (buyTab) buyTab.className = "flex-1 py-2 text-xs font-extrabold rounded-lg bg-[#00C805] text-black shadow-md shadow-[#00C805]/20 cursor-pointer transition";
     if (sellTab) sellTab.className = "flex-1 py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white cursor-pointer transition";
     if (actionBtn) {
       actionBtn.className = "w-full py-3.5 rounded-xl bg-[#00C805] hover:bg-[#00E506] text-black font-extrabold text-sm shadow-lg shadow-[#00C805]/25 transition active:scale-[0.98] cursor-pointer";
-      actionBtn.innerText = `Instant Buy ($${ticker}) with ETH`;
+      actionBtn.innerText = `Instant Buy ($${ticker}) with ${sym}`;
     }
-    if (inputLabel) inputLabel.innerText = "You Pay (ETH)";
+    if (inputLabel) inputLabel.innerText = `You Pay (${sym})`;
     if (outputLabel) outputLabel.innerText = `You Receive ($${ticker})`;
     if (inputBadge) {
-      inputBadge.innerText = "ETH";
+      inputBadge.innerText = sym;
       inputBadge.className = "text-xs font-bold font-mono px-2.5 py-1 bg-[#121722] rounded-lg text-white shrink-0 border border-[#1E2638]";
     }
     if (outputBadge) {
@@ -4633,32 +4651,32 @@ function setSwapMode(mode) {
     }
     if (inputAmountElem) inputAmountElem.placeholder = "0.0";
     if (availableBal) {
-      availableBal.innerText = `Bal: ${userWallet.connected ? userWallet.balanceEth.toFixed(4) : '0.00'} ETH`;
+      availableBal.innerText = `Bal: ${userWallet.connected ? userWallet.balanceEth.toFixed(4) : '0.00'} ${sym}`;
     }
     if (presetsContainer) {
       presetsContainer.innerHTML = `
-        <button type="button" onclick="setPresetAmount(0.01)" class="flex-1 py-1 rounded-lg bg-[#0E131E] hover:bg-[#161D2B] text-gray-300 hover:text-white border border-[#1E2638] cursor-pointer transition font-mono-num font-semibold">0.01 ETH</button>
-        <button type="button" onclick="setPresetAmount(0.05)" class="flex-1 py-1 rounded-lg bg-[#0E131E] hover:bg-[#161D2B] text-gray-300 hover:text-white border border-[#1E2638] cursor-pointer transition font-mono-num font-semibold">0.05 ETH</button>
-        <button type="button" onclick="setPresetAmount(0.1)" class="flex-1 py-1 rounded-lg bg-[#0E131E] hover:bg-[#161D2B] text-gray-300 hover:text-white border border-[#1E2638] cursor-pointer transition font-mono-num font-semibold">0.10 ETH</button>
-        <button type="button" onclick="setPresetAmount(0.5)" class="flex-1 py-1 rounded-lg bg-[#0E131E] hover:bg-[#161D2B] text-gray-300 hover:text-white border border-[#1E2638] cursor-pointer transition font-mono-num font-semibold">0.50 ETH</button>
+        <button type="button" onclick="setPresetAmount(0.01)" class="flex-1 py-1 rounded-lg bg-[#0E131E] hover:bg-[#161D2B] text-gray-300 hover:text-white border border-[#1E2638] cursor-pointer transition font-mono-num font-semibold">0.01 ${sym}</button>
+        <button type="button" onclick="setPresetAmount(0.05)" class="flex-1 py-1 rounded-lg bg-[#0E131E] hover:bg-[#161D2B] text-gray-300 hover:text-white border border-[#1E2638] cursor-pointer transition font-mono-num font-semibold">0.05 ${sym}</button>
+        <button type="button" onclick="setPresetAmount(0.1)" class="flex-1 py-1 rounded-lg bg-[#0E131E] hover:bg-[#161D2B] text-gray-300 hover:text-white border border-[#1E2638] cursor-pointer transition font-mono-num font-semibold">0.10 ${sym}</button>
+        <button type="button" onclick="setPresetAmount(0.5)" class="flex-1 py-1 rounded-lg bg-[#0E131E] hover:bg-[#161D2B] text-gray-300 hover:text-white border border-[#1E2638] cursor-pointer transition font-mono-num font-semibold">0.50 ${sym}</button>
       `;
     }
   } else {
-    // SELL MODE: User sells Tokens, receives ETH!
+    // SELL MODE: User sells Tokens, receives native gas token!
     if (sellTab) sellTab.className = "flex-1 py-2 text-xs font-extrabold rounded-lg bg-[#FF3B57] text-white shadow-md shadow-[#FF3B57]/20 cursor-pointer transition";
     if (buyTab) buyTab.className = "flex-1 py-2 text-xs font-bold rounded-lg text-gray-400 hover:text-white cursor-pointer transition";
     if (actionBtn) {
       actionBtn.className = "w-full py-3.5 rounded-xl bg-[#FF3B57] hover:bg-[#E02844] text-white font-extrabold text-sm shadow-lg shadow-[#FF3B57]/25 transition active:scale-[0.98] cursor-pointer";
-      actionBtn.innerText = `Instant Sell ($${ticker}) for ETH`;
+      actionBtn.innerText = `Instant Sell ($${ticker}) for ${sym}`;
     }
     if (inputLabel) inputLabel.innerText = `You Sell ($${ticker})`;
-    if (outputLabel) outputLabel.innerText = "You Receive (ETH)";
+    if (outputLabel) outputLabel.innerText = `You Receive (${sym})`;
     if (inputBadge) {
       inputBadge.innerText = `$${ticker}`;
       inputBadge.className = "text-xs font-bold font-mono px-2.5 py-1 bg-red-500/20 text-red-300 rounded-lg shrink-0 border border-red-500/30";
     }
     if (outputBadge) {
-      outputBadge.innerText = "ETH";
+      outputBadge.innerText = sym;
       outputBadge.className = "text-xs font-bold font-mono px-2.5 py-1 bg-[#121722] rounded-lg text-white shrink-0 border border-[#1E2638]";
     }
     if (inputAmountElem) inputAmountElem.placeholder = "0";
@@ -4699,16 +4717,17 @@ async function updateSwapEstimate() {
     taxBreakdownElem.innerText = `1% Protocol | ${creatorTax}% Dev | ${holderTax}% Holders`;
   }
 
+  const sym = getNativeSymbol();
   if (swapMode === "buy") {
-    // BUYING: Input is ETH, Output is Tokens
+    // BUYING: Input is native gas token, Output is Tokens
     if (input <= 0) {
       if (outputElem) outputElem.value = "0";
-      if (feeElem) feeElem.innerText = `0.000 ETH (${totalTaxPct.toFixed(1)}%)`;
+      if (feeElem) feeElem.innerText = `0.000 ${sym} (${totalTaxPct.toFixed(1)}%)`;
       return;
     }
     const { tokensOut, totalFees } = calculateTokensOut(input, activeToken ? activeToken.realEth : 0, activeToken);
     if (outputElem) outputElem.value = Math.floor(tokensOut).toLocaleString();
-    if (feeElem) feeElem.innerText = `${totalFees.toFixed(4)} ETH (${totalTaxPct.toFixed(1)}%)`;
+    if (feeElem) feeElem.innerText = `${totalFees.toFixed(4)} ${sym} (${totalTaxPct.toFixed(1)}%)`;
 
     // Query on-chain curve quote if available
     if (activeToken && activeToken.curveAddress && activeToken.curveAddress.startsWith('0x') && rpcProvider) {
@@ -4724,15 +4743,15 @@ async function updateSwapEstimate() {
       } catch (e) {}
     }
   } else {
-    // SELLING: Input is Tokens, Output is ETH
+    // SELLING: Input is Tokens, Output is native gas token
     if (input <= 0) {
       if (outputElem) outputElem.value = "0.0000";
-      if (feeElem) feeElem.innerText = `0.000 ETH (${totalTaxPct.toFixed(1)}%)`;
+      if (feeElem) feeElem.innerText = `0.000 ${sym} (${totalTaxPct.toFixed(1)}%)`;
       return;
     }
     const { netEthOut, totalFees } = calculateEthOut(input, activeToken ? activeToken.realEth : 0, activeToken);
     if (outputElem) outputElem.value = netEthOut.toFixed(6);
-    if (feeElem) feeElem.innerText = `${totalFees.toFixed(6)} ETH (${totalTaxPct.toFixed(1)}%)`;
+    if (feeElem) feeElem.innerText = `${totalFees.toFixed(6)} ${sym} (${totalTaxPct.toFixed(1)}%)`;
 
     // Query on-chain curve quote if available
     if (activeToken && activeToken.curveAddress && activeToken.curveAddress.startsWith('0x') && rpcProvider) {
@@ -4774,7 +4793,7 @@ async function executeSwap() {
   if (isGraduated) {
     if (activeToken.address && activeToken.address.startsWith("0x")) {
       const bitgetUrl = getBitgetSwapUrl(activeToken.address);
-      alert(`🎉 $${activeToken.ticker} has hit the 2.0 ETH bonding curve target and graduated to Uniswap v4!\n\nAll trading now takes place directly on Uniswap v4 / Bitget Swap.`);
+      alert(`🎉 $${activeToken.ticker} has hit the 2.0 ${getNativeSymbol()} bonding curve target and graduated to Uniswap v4!\n\nAll trading now takes place directly on Uniswap v4 / Bitget Swap.`);
       window.open(bitgetUrl, "_blank");
       return;
     }
@@ -4796,7 +4815,7 @@ async function executeSwap() {
 
     if (swapMode === "buy") {
       if (inputAmount > userWallet.balanceEth) {
-        alert(`Insufficient ETH balance in your wallet!\nYour balance: ${userWallet.balanceEth.toFixed(4)} ETH\nAttempted buy: ${inputAmount} ETH`);
+        alert(`Insufficient ${getNativeSymbol()} balance in your wallet!\nYour balance: ${userWallet.balanceEth.toFixed(4)} ${getNativeSymbol()}\nAttempted buy: ${inputAmount} ${getNativeSymbol()}`);
         return;
       }
 
@@ -4869,7 +4888,7 @@ async function executeSwap() {
         userWallet.balanceEth = parseFloat(ethers.formatEther(freshEth));
         const availBalElem = document.getElementById("swapAvailableBalance");
         if (availBalElem) {
-          availBalElem.innerText = `Bal: ${userWallet.balanceEth.toFixed(4)} ETH`;
+          availBalElem.innerText = `Bal: ${userWallet.balanceEth.toFixed(4)} ${getNativeSymbol()}`;
         }
       } catch (e) {}
 
@@ -5611,7 +5630,7 @@ async function handleCreateTokenSubmit(e) {
 
   // Enforce minimum 0.0001 ETH if Sniper Defense (Optional Initial Buy) is used
   if (devBuyEth > 0 && devBuyEth < 0.0001) {
-    alert("⚠️ Sniper Defense (Initial Buy) minimum is 0.0001 ETH.\n\nPlease enter at least 0.0001 ETH, or clear the field (0) to skip initial buy.");
+    alert(`⚠️ Sniper Defense (Initial Buy) minimum is 0.0001 ${getNativeSymbol()}.\n\nPlease enter at least 0.0001 ${getNativeSymbol()}, or clear the field (0) to skip initial buy.`);
     return;
   }
 
@@ -5654,7 +5673,7 @@ async function handleCreateTokenSubmit(e) {
   const estimatedCreationFee = 0.0003;
   const totalEthNeeded = estimatedCreationFee + devBuyEth;
   if (totalEthNeeded > userWallet.balanceEth) {
-    alert(`Insufficient ETH balance in your connected wallet!\n\nYour balance: ${userWallet.balanceEth.toFixed(4)} ETH\nRequired: ~${totalEthNeeded.toFixed(4)} ETH (${estimatedCreationFee} creation fee + ${devBuyEth > 0 ? `${devBuyEth} initial buy + ` : ''}gas)`);
+    alert(`Insufficient ${getNativeSymbol()} balance in your connected wallet!\n\nYour balance: ${userWallet.balanceEth.toFixed(4)} ${getNativeSymbol()}\nRequired: ~${totalEthNeeded.toFixed(4)} ${getNativeSymbol()} (${estimatedCreationFee} creation fee + ${devBuyEth > 0 ? `${devBuyEth} initial buy + ` : ''}gas)`);
     return;
   }
 
@@ -5890,7 +5909,7 @@ async function handleCreateTokenSubmit(e) {
     if (devBuyEth >= 0.0001 && deployedCurveAddress) {
       try {
         if (submitBtn) {
-          submitBtn.innerText = `2/2 Executing Sniper Defense Buy (${devBuyEth} ETH)...`;
+          submitBtn.innerText = `2/2 Executing Sniper Defense Buy (${devBuyEth} ${getNativeSymbol()})...`;
         }
         const curveContract = new ethers.Contract(deployedCurveAddress, BONDING_CURVE_ABI, browserSigner);
         const buyTx = await curveContract.buyTokens(0n, { value: devBuyWei });
