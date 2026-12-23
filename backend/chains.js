@@ -61,8 +61,8 @@ const BASE_CHAINS = {
     nativePriceUsd: 600,
     rpcUrl: process.env.RPC_URL_56 || 'https://bsc-dataseed.binance.org',
     explorerUrl: 'https://bscscan.com',
-    factoryAddress: process.env.FACTORY_ADDRESS_56 || '',
-    routerAddress: process.env.ROUTER_ADDRESS_56 || '',
+    factoryAddress: process.env.FACTORY_ADDRESS_56 || '0xcb12ccA51EBe82b7944a449F84C1e9B1Cc9376d3',
+    routerAddress: process.env.ROUTER_ADDRESS_56 || '0x3E074117cBfb373ed828e26e62010954A7B6eaeD',
     poolManagerAddress: '0x28e2Ea090877bF75740558f6BFB36A5ffeE9e9dF',
     hookAddress: process.env.HOOK_ADDRESS_56 || ''
   },

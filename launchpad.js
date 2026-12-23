@@ -77,8 +77,8 @@ const SUPPORTED_CHAINS = {
     rpcUrls: ['https://bsc-dataseed.binance.org', 'https://bsc-rpc.publicnode.com'],
     blockExplorerUrls: ['https://bscscan.com'],
     explorerName: 'BscScan',
-    factoryAddress: '',
-    routerAddress: '',
+    factoryAddress: '0xcb12ccA51EBe82b7944a449F84C1e9B1Cc9376d3',
+    routerAddress: '0x3E074117cBfb373ed828e26e62010954A7B6eaeD',
     poolManagerAddress: '0x28e2Ea090877bF75740558f6BFB36A5ffeE9e9dF',
     hookAddress: '',
     bitgetChainKey: 'bnb',
@@ -373,10 +373,53 @@ function promptCustomFactoryAddress() {
   }
 }
 
+let activeChainSwitchSeq = 0;
+
+async function syncWalletToActiveChain(chain, seq) {
+  if (!userWallet || !userWallet.connected || !window.ethereum) return;
+  try {
+    await window.ethereum.request({
+      method: 'wallet_switchEthereumChain',
+      params: [{ chainId: chain.chainId }]
+    });
+  } catch (switchError) {
+    const isUnrecognized =
+      switchError.code === 4902 ||
+      switchError?.data?.originalError?.code === 4902 ||
+      (switchError.message && /unrecognized chain|not been added|unknown chain/i.test(switchError.message));
+    if (isUnrecognized) {
+      try {
+        await window.ethereum.request({
+          method: 'wallet_addEthereumChain',
+          params: [getWalletChainParams(chain)]
+        });
+      } catch (addErr) {
+        console.warn('Could not add chain to wallet:', addErr);
+      }
+    } else {
+      console.warn('Wallet chain switch declined or failed:', switchError);
+    }
+  }
+  if (seq !== activeChainSwitchSeq) return;
+  try {
+    browserProvider = new ethers.BrowserProvider(window.ethereum);
+    browserSigner = await browserProvider.getSigner();
+    await refreshUserWalletData();
+    if (seq === activeChainSwitchSeq) {
+      renderHeader();
+      if (typeof setSwapMode === 'function') {
+        setSwapMode(typeof swapMode !== 'undefined' ? swapMode : 'buy');
+      }
+    }
+  } catch (e) {}
+}
+
 async function switchActiveChain(newChainId, options = {}) {
   const cid = Number(newChainId);
   const chain = SUPPORTED_CHAINS[cid];
   if (!chain) return;
+
+  const seq = ++activeChainSwitchSeq;
 
   const menu = document.getElementById('chainDropdownMenu');
   if (menu) menu.classList.add('hidden');
@@ -415,35 +458,7 @@ async function switchActiveChain(newChainId, options = {}) {
     console.warn('Could not switch rpcProvider:', e);
   }
 
-  // Prompt wallet switch if already connected
-  if (!options.skipWalletPrompt && userWallet && userWallet.connected && window.ethereum) {
-    try {
-      await window.ethereum.request({
-        method: 'wallet_switchEthereumChain',
-        params: [{ chainId: chain.chainId }]
-      });
-    } catch (switchError) {
-      if (switchError.code === 4902 || switchError?.data?.originalError?.code === 4902) {
-        try {
-          await window.ethereum.request({
-            method: 'wallet_addEthereumChain',
-            params: [getWalletChainParams(chain)]
-          });
-        } catch (addErr) {
-          console.warn('Could not add chain to wallet:', addErr);
-        }
-      } else {
-        console.warn('Wallet chain switch declined or failed:', switchError);
-      }
-    }
-    try {
-      browserProvider = new ethers.BrowserProvider(window.ethereum);
-      browserSigner = await browserProvider.getSigner();
-      await refreshUserWalletData();
-    } catch (e) {}
-  }
-
-  // Reset token list for the newly selected chain
+  // Immediately update UI & reset token list so switching is instant (never blocked by wallet/RPC)
   window.onChainTotalLaunches = 0;
   tokens = cid === 4663 ? [...DEFAULT_ROBINHOOD_TOKENS] : [];
   try {
@@ -467,11 +482,18 @@ async function switchActiveChain(newChainId, options = {}) {
   }
   updatePlatformStats();
 
-  // Reload chain-scoped backend & on-chain data
+  // Prompt wallet switch asynchronously so the UI never hangs waiting for MetaMask/Bitget
+  if (!options.skipWalletPrompt && userWallet && userWallet.connected && window.ethereum) {
+    syncWalletToActiveChain(chain, seq);
+  }
+
+  // Reload chain-scoped backend & on-chain data in background
   if (isBackendConnected) {
     await fetchTokensFromDb();
   }
+  if (seq !== activeChainSwitchSeq) return;
   await fetchOnChainTokens();
+  if (seq !== activeChainSwitchSeq) return;
   updatePlatformStats();
 }
 
@@ -1545,9 +1567,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 const LOCAL_STORAGE_TOKENS_KEY = 'rh_mainnet_tokens_cache';
 
 async function fetchOnChainTokens() {
-  if (!isChainFactoryConfigured(ACTIVE_CHAIN_ID)) {
+  const expectedChainId = ACTIVE_CHAIN_ID;
+  if (!isChainFactoryConfigured(expectedChainId)) {
     window.onChainTotalLaunches = 0;
-    console.log(`ℹ️ [On-Chain] No Factory configured yet for ${getActiveChain().chainName} (Chain ${ACTIVE_CHAIN_ID}).`);
+    console.log(`ℹ️ [On-Chain] No Factory configured yet for ${getActiveChain().chainName} (Chain ${expectedChainId}).`);
     return;
   }
   try {
@@ -1681,6 +1704,8 @@ async function fetchOnChainTokens() {
         console.warn(`Could not load launch #${i}:`, errInner);
       }
     }
+
+    if (ACTIVE_CHAIN_ID !== expectedChainId) return;
 
     if (discovered.length > 0) {
       const discoveredIds = new Set(discovered.map(t => t.id.toLowerCase()));

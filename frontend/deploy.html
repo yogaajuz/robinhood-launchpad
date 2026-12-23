@@ -343,6 +343,12 @@
     }
 
     async function switchToSelectedChain() {
+      const btn = document.getElementById("switchNetworkBtn");
+      const originalText = btn ? btn.innerText : "Switch Network";
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = "Switching in wallet...";
+      }
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
@@ -350,7 +356,11 @@
         });
         await connectWallet();
       } catch (switchError) {
-        if (switchError.code === 4902) {
+        const isUnrecognized =
+          switchError.code === 4902 ||
+          switchError?.data?.originalError?.code === 4902 ||
+          (switchError.message && /unrecognized chain|not been added|unknown chain/i.test(switchError.message));
+        if (isUnrecognized) {
           try {
             await window.ethereum.request({
               method: 'wallet_addEthereumChain',
@@ -364,8 +374,15 @@
             });
             await connectWallet();
           } catch (addError) {
-            alert(`Could not add ${ACTIVE_DEPLOY_CHAIN.chainName}: ` + addError.message);
+            alert(`Could not add ${ACTIVE_DEPLOY_CHAIN.chainName}: ` + (addError.message || addError));
           }
+        } else if (switchError.code !== 4001) {
+          alert(`Could not switch to ${ACTIVE_DEPLOY_CHAIN.chainName}: ` + (switchError.message || switchError));
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerText = originalText;
         }
       }
     }
